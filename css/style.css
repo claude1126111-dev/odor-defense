@@ -586,6 +586,10 @@ img { -webkit-user-drag: none; user-select: none; }
 }
 .res-actions { animation: rise .5s 1.1s cubic-bezier(.2, 1.3, .4, 1) both; }
 
+/* 字卡離角色遠一點：台詞放在頭部右側、名牌放在腿部左側 */
+.hero-line { top: 24cqh; right: 3cqw; }
+.name-tag { left: 3cqw; top: 60cqh; }
+
 /* 少動畫偏好 */
 @media (prefers-reduced-motion: reduce) {
   .fx-rays, .fx-cloud, .fx-spark, .hero-halo, .btn-gold::after, #btnStart, .game-title h1::after { animation: none !important; }
