@@ -29,6 +29,13 @@
     <!-- 主畫面 -->
     <section id="scrMenu" class="screen">
       <div class="bg theme-day"></div>
+      <div class="menu-fx" aria-hidden="true">
+        <div class="fx-rays"></div>
+        <div class="fx-glow"></div>
+        <i class="fx-cloud c1"></i><i class="fx-cloud c2"></i><i class="fx-cloud c3"></i>
+        <i class="fx-spark s1"></i><i class="fx-spark s2"></i><i class="fx-spark s3"></i><i class="fx-spark s4"></i><i class="fx-spark s5"></i><i class="fx-spark s6"></i>
+        <div class="fx-vignette"></div>
+      </div>
       <header class="topbar">
         <div class="pill"><span class="pill-label">關卡進度</span><b id="menuStage">1-1</b></div>
         <div class="pill"><span class="star-ico">★</span><b id="menuStars">0</b><span class="pill-dim">/9</span></div>
@@ -38,6 +45,7 @@
         <p>SHOE SHOOTER · ODOR DEFENSE</p>
       </div>
       <div class="hero-wrap">
+        <div class="hero-halo"></div>
         <img class="hero" src="assets/processed/character_full.png" alt="除臭特攻隊員 筱萱姐姐" draggable="false">
         <div class="name-tag"><small>除臭特攻隊員</small>筱萱姐姐</div>
         <div id="heroLine" class="hero-line">臭鞋交給我！</div>
@@ -50,7 +58,8 @@
         </button>
         <div class="menu-row">
           <button id="btnHow" class="btn-small">📖 玩法說明</button>
-          <button id="btnSound" class="btn-small">🔊 音效：開</button>
+          <button id="btnSound" class="btn-small">🔊 音效</button>
+          <button id="btnMusic" class="btn-small">🎵 音樂</button>
         </div>
       </div>
     </section>
@@ -118,6 +127,7 @@
     <!-- 結算畫面 -->
     <section id="scrResult" class="screen">
       <div class="bg theme-day dim"></div>
+      <div class="res-fx" aria-hidden="true"><div class="fx-rays"></div></div>
       <div class="result">
         <h2 id="resTitle" class="res-title">過關！</h2>
         <div class="res-stars">
@@ -128,12 +138,15 @@
         <div class="res-body">
           <img id="resPose" class="res-pose" src="" alt="" draggable="false">
           <div class="res-side">
-            <div id="resLine" class="bubble"></div>
+            <div class="res-card">
+              <div class="res-card-tag">筱萱姐姐的評語</div>
+              <div id="resLine" class="res-line"></div>
+            </div>
             <ul class="res-stats">
-              <li><span>完全除臭</span><b id="stFull">0</b></li>
-              <li><span>半除臭</span><b id="stHalf">0</b></li>
-              <li><span>打爆箱子</span><b id="stBox">0</b></li>
-              <li><span>最高 COMBO</span><b id="stCombo">0</b></li>
+              <li><span><i>✨</i>完全除臭</span><b id="stFull">0</b></li>
+              <li><span><i>💨</i>半除臭</span><b id="stHalf">0</b></li>
+              <li><span><i>📦</i>打爆箱子</span><b id="stBox">0</b></li>
+              <li><span><i>🔥</i>最高 COMBO</span><b id="stCombo">0</b></li>
             </ul>
           </div>
         </div>

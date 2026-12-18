@@ -74,6 +74,7 @@
       if (this.intro > 0) {
         const before = this.intro;
         this.intro -= dt;
+        if (before >= 1.3 - 1e-6 && this.intro < 1.3) this.sfx('ready');
         if (before > 0.45 && this.intro <= 0.45) { this.eventText('出擊！', '#7cf7ff'); this.sfx('go'); }
       } else if (!this.ended) {
         this.elapsed += dt;
@@ -180,7 +181,7 @@
         { size: Math.round(L.W * 0.07), fill: '#ffe14d' }));
       if (CFG.comboMilestones.includes(this.combo)) {
         this.eventText('COMBO x' + this.combo + '！', this.combo >= 10 ? '#ff7bd5' : '#7cf7ff');
-        this.sfx('combo');
+        this.sfx('combo', this.combo);
       }
       if (this.fx) {
         const m = Math.max(s.w, s.h);
@@ -308,6 +309,7 @@
       const g = 2 * h / (ta * ta), vy = -2 * h / ta;
       this.shoes.push(new OD.Shoe(this, type, x0, y0, vxAbs * dir, vy, g, false));
       this._spawned = (this._spawned || 0) + 1;
+      this.sfx('launch');
     }
 
     collectDead() {
@@ -398,6 +400,7 @@
       if (!this.said10 && this.timeLeft <= 10) {
         this.said10 = true;
         this.eventText('最後 10 秒！', '#ff6b6b');
+        this.sfx('hurry');
       }
       const sec = Math.ceil(this.timeLeft);
       if (sec <= 5 && sec < this.lastTick && sec > 0) { this.lastTick = sec; this.sfx('tick'); }
@@ -408,7 +411,7 @@
       // 時間到時還在場上、噴到 1 下的鞋，照樣給一半分數
       for (const s of this.shoes) if (s.state === 'fly' && s.hits === 1) { this.onEscape(s, true); s.hits = 0; }
       this.eventText('TIME UP!', '#ffffff', 1.4);
-      this.sfx('go');
+      this.sfx('timeup');
     }
 
     starsFor(score) {
@@ -423,7 +426,7 @@
       };
     }
 
-    sfx(name) { this.hooks.sfx && this.hooks.sfx(name); }
+    sfx(name, arg) { this.hooks.sfx && this.hooks.sfx(name, arg); }
 
     // ------------------------------------------------------------ 雙手與噴嘴
     handTransform(side) {

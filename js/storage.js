@@ -5,6 +5,7 @@
     best: 'odor.best',
     played: 'hasPlayedOnce',
     sound: 'odor.sound',
+    music: 'odor.music',
   };
 
   function get(key, fallback) {
@@ -40,5 +41,7 @@
     setPlayedOnce() { set(K.played, true); },
     soundOn() { return get(K.sound, true) !== false; },
     setSound(on) { set(K.sound, !!on); },
+    musicOn() { return get(K.music, true) !== false; },
+    setMusic(on) { set(K.music, !!on); },
   };
 })(window.OD = window.OD || {});

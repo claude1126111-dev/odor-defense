@@ -48,7 +48,9 @@
     $('menuStage').textContent = stageLabel(unlocked - 1);
     $('menuStars').textContent = S.totalStars();
     $('startSub').textContent = `STAGE ${stageLabel(ui.stageIndex)} 出擊！`;
-    $('btnSound').textContent = S.soundOn() ? '🔊 音效：開' : '🔇 音效：關';
+    $('btnSound').textContent = S.soundOn() ? '🔊 音效' : '🔇 音效';
+    $('btnSound').classList.toggle('off', !S.soundOn());
+    $('btnMusic').classList.toggle('off', !S.musicOn());
     $('heroLine').textContent = OD.util.pick(HERO_LINES);
 
     const sel = $('stageSelect');
@@ -78,6 +80,7 @@
     stopGame();
     refreshMenu();
     show('scrMenu');
+    A.music('menu');
   }
 
   // ------------------------------------------------------------ 解說
@@ -117,13 +120,14 @@
     document.querySelector('#scrTutorial .bg').className = 'bg dim ' + (mode === 'start' ? themeClass(ui.stageIndex) : 'theme-day');
     tutRender();
     show('scrTutorial');
+    A.music('menu');
   }
 
   function tutGo(i, fromSwipe) {
     if (i < 0) return;
     if (i >= TUTORIAL.length) { if (!fromSwipe) tutFinish(); return; }
     ui.tut.page = i;
-    click();
+    A.play('page');
     tutRender();
   }
   function tutRender() {
@@ -170,12 +174,14 @@
     OD.input.reset();
     ui.paused = false;
     ui.game = new OD.Game(i, {
-      sfx: (n) => A.play(n),
+      sfx: (n, a) => A.play(n, a),
       onEnd: (r) => showResult(r),
     });
     layout();
     lastT = performance.now();
     raf = requestAnimationFrame(loop);
+    A.duck(false);
+    A.music(CFG.stages[i].theme);
   }
 
   function stopGame() {
@@ -227,11 +233,13 @@
     if (!ui.game || ui.paused || ui.game.ended) return;
     ui.paused = true;
     OD.input.reset();
+    A.duck(true);
     $('pauseOverlay').classList.remove('hidden');
   }
   function resume() {
     ui.paused = false;
     OD.input.reset();
+    A.duck(false);
     lastT = performance.now();
     $('pauseOverlay').classList.add('hidden');
   }
@@ -250,6 +258,7 @@
     const title = $('resTitle');
     title.textContent = r.passed ? (r.stars === 3 ? '完美過關！' : '過關！') : '挑戰失敗';
     title.classList.toggle('fail', !r.passed);
+    $('scrResult').classList.toggle('fail', !r.passed);
     $('resScore').textContent = r.score;
     $('resNew').classList.toggle('hidden', !isNew);
     $('resBest').textContent = S.best(st.id).score;
@@ -268,16 +277,20 @@
     stars.forEach((s) => s.classList.remove('on'));
     resultTimers.forEach(clearTimeout); resultTimers = [];
     show('scrResult');
+    A.music(null);
+    resultTimers.push(setTimeout(() => A.play(r.stars >= 3 ? 'perfect' : r.passed ? 'win' : 'fail'), 150));
+    if (isNew) resultTimers.push(setTimeout(() => A.play('newbest'), 700 + r.stars * 450));
+    resultTimers.push(setTimeout(() => A.music('menu'), 2600 + r.stars * 450));
     for (let i = 0; i < r.stars; i++) {
-      resultTimers.push(setTimeout(() => { stars[i].classList.add('on'); A.play('star', i); }, 450 + i * 450));
+      resultTimers.push(setTimeout(() => { stars[i].classList.add('on'); A.play('star', i); }, 650 + i * 450));
     }
-    if (!r.passed) resultTimers.push(setTimeout(() => A.play('fail'), 450 + r.stars * 450));
   }
 
   // ------------------------------------------------------------ 綁定
   function bindAll() {
     // 第一次點擊後才初始化音效
-    const unlock = () => { A.init(); A.setEnabled(S.soundOn()); };
+    A.setEnabled(S.soundOn()); A.setMusic(S.musicOn());
+    const unlock = () => { A.init(); };
     document.addEventListener('pointerdown', unlock, true);
     document.addEventListener('keydown', unlock, true);
 
@@ -298,6 +311,10 @@
     $('btnSound').addEventListener('click', () => {
       const on = !S.soundOn();
       S.setSound(on); A.setEnabled(on); refreshMenu(); click();
+    });
+    $('btnMusic').addEventListener('click', () => {
+      const on = !S.musicOn();
+      S.setMusic(on); A.setMusic(on); refreshMenu(); click();
     });
 
     $('tutNext').addEventListener('click', () => tutGo(ui.tut.page + 1));
