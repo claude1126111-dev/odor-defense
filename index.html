@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0f2846">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>除臭大作戰</title>
+  <meta name="claude:search" content="A portrait mobile shooting game where you aim a crosshair with a virtual joystick and spray deodorizer at stinky shoes flying across a rooftop. Spray each shoe twice to clean it, break the super stinky box for a burst of shoes, and earn up to three stars across three stages (day, dusk, night). Cartoon art with spray-can hands, combo text and gross-out emoji popups; also known as Shoe Shooter, Odor Defense.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+
+    <!-- 讀取畫面 -->
+    <section id="scrLoading" class="screen active">
+      <div class="loading-box">
+        <div class="game-title small"><h1>除臭大作戰<span class="fill" aria-hidden="true">除臭大作戰</span></h1></div>
+        <div class="bar"><i id="loadBar"></i></div>
+        <p id="loadText">讀取中… 0%</p>
+      </div>
+    </section>
+
+    <!-- 主畫面 -->
+    <section id="scrMenu" class="screen">
+      <div class="bg theme-day"></div>
+      <header class="topbar">
+        <div class="pill"><span class="pill-label">關卡進度</span><b id="menuStage">1-1</b></div>
+        <div class="pill"><span class="star-ico">★</span><b id="menuStars">0</b><span class="pill-dim">/9</span></div>
+      </header>
+      <div class="game-title">
+        <h1>除臭大作戰<span class="fill" aria-hidden="true">除臭大作戰</span></h1>
+        <p>SHOE SHOOTER · ODOR DEFENSE</p>
+      </div>
+      <div class="hero-wrap">
+        <img class="hero" src="assets/processed/character_full.png" alt="除臭特攻隊員 筱萱姐姐" draggable="false">
+        <div class="name-tag"><small>除臭特攻隊員</small>筱萱姐姐</div>
+        <div id="heroLine" class="hero-line">臭鞋交給我！</div>
+      </div>
+      <div class="menu-bottom">
+        <div id="stageSelect" class="stage-select hidden"></div>
+        <button id="btnStart" class="btn-gold">
+          <span class="btn-main">開始遊戲</span>
+          <small id="startSub">STAGE 1-1 出擊！</small>
+        </button>
+        <div class="menu-row">
+          <button id="btnHow" class="btn-small">📖 玩法說明</button>
+          <button id="btnSound" class="btn-small">🔊 音效：開</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 解說畫面 -->
+    <section id="scrTutorial" class="screen">
+      <div class="bg theme-day dim"></div>
+      <div class="tut-top">
+        <div id="tutDots" class="dots"></div>
+        <button id="tutSkip" class="btn-ghost hidden">跳過 ▶</button>
+        <button id="tutClose" class="btn-ghost round hidden" aria-label="關閉">✕</button>
+      </div>
+      <div id="tutViewport" class="tut-viewport">
+        <div id="tutTrack" class="tut-track"></div>
+      </div>
+      <div class="tut-nav">
+        <button id="tutPrev" class="btn-small">◀ 上一步</button>
+        <button id="tutNext" class="btn-gold slim"><span class="btn-main">下一步</span></button>
+      </div>
+    </section>
+
+    <!-- 遊戲畫面 -->
+    <section id="scrGame" class="screen">
+      <div id="play" class="play">
+        <div id="gameBg" class="bg theme-day"></div>
+        <canvas id="gc"></canvas>
+        <div id="hud" class="hud">
+          <div class="hud-row">
+            <button id="btnPause" class="hud-btn" aria-label="暫停">❚❚</button>
+            <div id="hudStage" class="hud-stage">1-1 晾衣頂樓</div>
+            <div id="hudTime" class="hud-time">30</div>
+          </div>
+          <div class="hud-row">
+            <div id="hudScore" class="hud-score">0</div>
+            <div class="starbar">
+              <div id="starFill" class="starbar-fill"></div>
+              <span class="mark" data-i="0">★</span>
+              <span class="mark" data-i="1">★</span>
+              <span class="mark" data-i="2">★</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="controls" class="controls">
+        <div id="joyZone" class="joy-zone">
+          <div id="joyBase" class="joy-base">
+            <img src="assets/processed/ui_joystick_base.png" alt="" draggable="false">
+            <img id="joyKnob" class="joy-knob" src="assets/processed/ui_joystick_knob.png" alt="" draggable="false">
+          </div>
+        </div>
+        <div id="shootZone" class="shoot-zone">
+          <img src="assets/processed/ui_shoot.png" alt="噴霧" draggable="false">
+        </div>
+      </div>
+      <div id="pauseOverlay" class="overlay hidden">
+        <div class="panel">
+          <h2>暫停中</h2>
+          <button id="btnResume" class="btn-gold slim"><span class="btn-main">繼續</span></button>
+          <button id="btnRestart" class="btn-small wide">重新開始</button>
+          <button id="btnQuit" class="btn-small wide">回主畫面</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 結算畫面 -->
+    <section id="scrResult" class="screen">
+      <div class="bg theme-day dim"></div>
+      <div class="result">
+        <h2 id="resTitle" class="res-title">過關！</h2>
+        <div class="res-stars">
+          <span class="rstar" data-i="0">★</span><span class="rstar" data-i="1">★</span><span class="rstar" data-i="2">★</span>
+        </div>
+        <div class="res-score"><span id="resScore">0</span><em id="resNew" class="hidden">NEW!</em></div>
+        <div class="res-best">最高分 <b id="resBest">0</b></div>
+        <div class="res-body">
+          <img id="resPose" class="res-pose" src="" alt="" draggable="false">
+          <div class="res-side">
+            <div id="resLine" class="bubble"></div>
+            <ul class="res-stats">
+              <li><span>完全除臭</span><b id="stFull">0</b></li>
+              <li><span>半除臭</span><b id="stHalf">0</b></li>
+              <li><span>打爆箱子</span><b id="stBox">0</b></li>
+              <li><span>最高 COMBO</span><b id="stCombo">0</b></li>
+            </ul>
+          </div>
+        </div>
+        <div class="res-actions">
+          <button id="btnNext" class="btn-gold slim hidden"><span class="btn-main">下一關 ▶</span></button>
+          <div class="menu-row">
+            <button id="btnRetry" class="btn-small">↻ 重試</button>
+            <button id="btnHome" class="btn-small">⌂ 回主畫面</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="rotateHint" class="rotate-hint">請把手機轉成直向 📱</div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/assets.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>

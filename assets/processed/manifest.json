@@ -1,0 +1,361 @@
+{
+  "generated_by": "tools/prep_assets.py",
+  "images": {
+    "pose_wave": {
+      "file": "pose_wave.png",
+      "w": 336,
+      "h": 350,
+      "source": "character_poses.png",
+      "src_bbox": [
+        25,
+        22,
+        361,
+        372
+      ],
+      "method": "flood-fill"
+    },
+    "pose_point": {
+      "file": "pose_point.png",
+      "w": 300,
+      "h": 349,
+      "source": "character_poses.png",
+      "src_bbox": [
+        475,
+        23,
+        775,
+        372
+      ],
+      "method": "flood-fill"
+    },
+    "pose_spray": {
+      "file": "pose_spray.png",
+      "w": 352,
+      "h": 350,
+      "source": "character_poses.png",
+      "src_bbox": [
+        80,
+        406,
+        432,
+        756
+      ],
+      "method": "flood-fill"
+    },
+    "pose_thumbsup": {
+      "file": "pose_thumbsup.png",
+      "w": 286,
+      "h": 350,
+      "source": "character_poses.png",
+      "src_bbox": [
+        506,
+        406,
+        792,
+        756
+      ],
+      "method": "flood-fill"
+    },
+    "pose_finger": {
+      "file": "pose_finger.png",
+      "w": 291,
+      "h": 361,
+      "source": "character_poses.png",
+      "src_bbox": [
+        74,
+        791,
+        365,
+        1152
+      ],
+      "method": "flood-fill"
+    },
+    "pose_cheer": {
+      "file": "pose_cheer.png",
+      "w": 321,
+      "h": 351,
+      "source": "character_poses.png",
+      "src_bbox": [
+        481,
+        801,
+        802,
+        1152
+      ],
+      "method": "flood-fill"
+    },
+    "character_full": {
+      "file": "character_full.png",
+      "w": 733,
+      "h": 1238,
+      "source": "character_full.png",
+      "src_bbox": [
+        0,
+        73,
+        733,
+        1311
+      ],
+      "method": "existing-alpha"
+    },
+    "hand_left": {
+      "file": "hand_left.png",
+      "w": 303,
+      "h": 576,
+      "source": "hands_spray.png",
+      "src_bbox": [
+        0,
+        768,
+        303,
+        1344
+      ],
+      "method": "existing-alpha",
+      "nozzle": [
+        0.652,
+        0.061
+      ],
+      "note": "nozzle 為圖片內比例座標 (0~1)"
+    },
+    "hand_right": {
+      "file": "hand_right.png",
+      "w": 302,
+      "h": 576,
+      "source": "hands_spray.png",
+      "src_bbox": [
+        454,
+        768,
+        756,
+        1344
+      ],
+      "method": "existing-alpha",
+      "nozzle": [
+        0.343,
+        0.061
+      ],
+      "note": "nozzle 為圖片內比例座標 (0~1)"
+    },
+    "ui_joystick": {
+      "file": "ui_joystick.png",
+      "w": 382,
+      "h": 384,
+      "source": "ui_controls.png",
+      "src_bbox": [
+        45,
+        186,
+        427,
+        570
+      ],
+      "method": "existing-alpha",
+      "label_cut_y": 566
+    },
+    "ui_crosshair": {
+      "file": "ui_crosshair.png",
+      "w": 420,
+      "h": 418,
+      "source": "ui_controls.png",
+      "src_bbox": [
+        462,
+        169,
+        882,
+        587
+      ],
+      "method": "existing-alpha",
+      "label_cut_y": 583
+    },
+    "ui_shoot": {
+      "file": "ui_shoot.png",
+      "w": 382,
+      "h": 384,
+      "source": "ui_controls.png",
+      "src_bbox": [
+        917,
+        186,
+        1299,
+        570
+      ],
+      "method": "existing-alpha",
+      "label_cut_y": 566
+    },
+    "ui_joystick_knob": {
+      "file": "ui_joystick_knob.png",
+      "w": 194,
+      "h": 194,
+      "source": "ui_joystick.png",
+      "src_bbox": [
+        94,
+        95,
+        288,
+        289
+      ],
+      "method": "circle-crop",
+      "knob_radius": 95
+    },
+    "ui_joystick_base": {
+      "file": "ui_joystick_base.png",
+      "w": 382,
+      "h": 384,
+      "source": "ui_joystick.png",
+      "src_bbox": [
+        0,
+        0,
+        382,
+        384
+      ],
+      "method": "center-fill"
+    },
+    "shoe_01_canvas": {
+      "file": "shoe_01_canvas.png",
+      "w": 233,
+      "h": 171,
+      "source": "shoes_sheet.png",
+      "src_bbox": [
+        36,
+        148,
+        269,
+        319
+      ],
+      "method": "existing-alpha",
+      "removed_components": 16
+    },
+    "shoe_02_workboot": {
+      "file": "shoe_02_workboot.png",
+      "w": 237,
+      "h": 224,
+      "source": "shoes_sheet.png",
+      "src_bbox": [
+        298,
+        96,
+        535,
+        320
+      ],
+      "method": "existing-alpha",
+      "removed_components": 10
+    },
+    "shoe_03_hightop": {
+      "file": "shoe_03_hightop.png",
+      "w": 243,
+      "h": 210,
+      "source": "shoes_sheet.png",
+      "src_bbox": [
+        554,
+        109,
+        797,
+        319
+      ],
+      "method": "existing-alpha",
+      "removed_components": 13
+    },
+    "shoe_04_flipflop": {
+      "file": "shoe_04_flipflop.png",
+      "w": 240,
+      "h": 137,
+      "source": "shoes_sheet.png",
+      "src_bbox": [
+        814,
+        180,
+        1054,
+        317
+      ],
+      "method": "existing-alpha",
+      "removed_components": 14
+    },
+    "shoe_05_heel": {
+      "file": "shoe_05_heel.png",
+      "w": 227,
+      "h": 204,
+      "source": "shoes_sheet.png",
+      "src_bbox": [
+        1076,
+        113,
+        1303,
+        317
+      ],
+      "method": "existing-alpha",
+      "removed_components": 5
+    },
+    "shoe_06_runner": {
+      "file": "shoe_06_runner.png",
+      "w": 233,
+      "h": 179,
+      "source": "shoes_sheet.png",
+      "src_bbox": [
+        36,
+        485,
+        269,
+        664
+      ],
+      "method": "existing-alpha",
+      "removed_components": 12
+    },
+    "shoe_07_rainboot": {
+      "file": "shoe_07_rainboot.png",
+      "w": 215,
+      "h": 285,
+      "source": "shoes_sheet.png",
+      "src_bbox": [
+        310,
+        393,
+        525,
+        678
+      ],
+      "method": "existing-alpha",
+      "removed_components": 25
+    },
+    "shoe_08_loafer": {
+      "file": "shoe_08_loafer.png",
+      "w": 245,
+      "h": 165,
+      "source": "shoes_sheet.png",
+      "src_bbox": [
+        552,
+        499,
+        797,
+        664
+      ],
+      "method": "existing-alpha",
+      "removed_components": 28
+    },
+    "shoe_09_slipon": {
+      "file": "shoe_09_slipon.png",
+      "w": 240,
+      "h": 162,
+      "source": "shoes_sheet.png",
+      "src_bbox": [
+        814,
+        501,
+        1054,
+        663
+      ],
+      "method": "existing-alpha",
+      "removed_components": 6
+    },
+    "shoe_10_sandal": {
+      "file": "shoe_10_sandal.png",
+      "w": 238,
+      "h": 187,
+      "source": "shoes_sheet.png",
+      "src_bbox": [
+        1075,
+        477,
+        1313,
+        664
+      ],
+      "method": "existing-alpha",
+      "removed_components": 13
+    },
+    "stinky_box": {
+      "file": "stinky_box.png",
+      "w": 872,
+      "h": 892,
+      "source": "stinky_box.png",
+      "src_bbox": [
+        81,
+        69,
+        953,
+        961
+      ],
+      "method": "existing-alpha"
+    },
+    "bg_rooftop": {
+      "file": "bg_rooftop.jpg",
+      "w": 756,
+      "h": 1344,
+      "source": "bg_rooftop.png",
+      "method": "copy (jpg)"
+    }
+  }
+}

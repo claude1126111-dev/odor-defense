@@ -1,0 +1,8 @@
+# 只公開遊戲本身：原始素材、參考圖、製作指令與本機設定不上傳
+CLAUDE_CODE_PROMPT.md
+/assets/*.png
+assets/processed/_preview.png
+assets/processed/ui_joystick.png
+tools/simulate_result.json
+.claude/
+node_modules/

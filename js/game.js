@@ -1,0 +1,501 @@
+/* 主迴圈邏輯：生成、判定、計分、星數。不碰 DOM（UI 透過 hooks 接收事件）。 */
+(function (OD) {
+  const CFG = OD.CONFIG;
+  const { rand, pick, clamp, TAU } = OD.util;
+
+  class Game {
+    /**
+     * @param {number} stageIndex 0~2
+     * @param {object} hooks { sfx(name), onEnd(result), onEvent(name) } 都可省略
+     * @param {object} opts  { fx: 是否產生粒子（模擬時關掉） }
+     */
+    constructor(stageIndex, hooks, opts) {
+      this.stage = CFG.stages[stageIndex];
+      this.stageIndex = stageIndex;
+      this.hooks = hooks || {};
+      this.fx = !(opts && opts.fx === false);
+      this.particles = new OD.ParticleSystem(this.fx ? CFG.particlePool : 1);
+      this.L = { W: 360, H: 560, hudBottom: 70 };
+      this.reset();
+    }
+
+    reset() {
+      const st = this.stage;
+      this.timeLeft = st.time;
+      this.elapsed = 0;
+      this.intro = 1.3;                 // 「準備…出擊！」
+      this.ended = false; this.endT = 0; this.reported = false;
+      this.score = 0;
+      this.stats = { full: 0, half: 0, boxes: 0, maxCombo: 0 };
+      this.combo = 0;
+      this.shoes = []; this.boxes = []; this.texts = [];
+      this.particles.clear();
+      this.spawnT = 0.4;
+      this.emoteT = rand(CFG.emote.intervalMin, CFG.emote.intervalMax);
+      this.cooldown = 0; this.fireBuffered = false;
+      this.recoil = 0;
+      this.shakeT = 0;
+      this.aim = { x: this.L.W / 2, y: this.L.H * 0.45, vx: 0, vy: 0 };
+      this.said10 = false; this.lastTick = 6;
+      this.boxPlan = this.planBoxes();
+    }
+
+    // 版面尺寸改變時呼叫（CSS px）
+    resize(W, H, hudBottom) {
+      const oldW = this.L.W, oldH = this.L.H;
+      const L = this.L;
+      L.W = W; L.H = H; L.hudBottom = hudBottom || 0;
+      L.shoeSize = W * CFG.shoeSize;
+      L.R = W * CFG.aim.hitRadius;
+      L.aimDraw = W * CFG.aim.drawSize;
+      L.handW = W * 0.32;
+      L.handH = L.handW * 576 / 303;
+      L.handVisible = Math.min(W * 0.42, H * 0.3);
+      if (oldW && oldH) { this.aim.x *= W / oldW; this.aim.y *= H / oldH; }
+      this.clampAim();
+    }
+
+    planBoxes() {
+      const st = this.stage, [lo, hi] = st.boxes;
+      const n = lo + ((Math.random() * (hi - lo + 1)) | 0);
+      const a = 5, b = st.time - CFG.box.stay - 2.5;
+      const seg = (b - a) / n, plan = [];
+      for (let i = 0; i < n; i++) plan.push({ at: a + seg * i + seg * rand(0.15, 0.85), warned: false, spawned: false });
+      return plan;
+    }
+
+    // ------------------------------------------------------------ 每幀更新
+    update(dt, inp) {
+      if (dt > 0.05) dt = 0.05;
+      this.updateAim(dt, inp);
+      if (this.recoil > 0) this.recoil = Math.max(0, this.recoil - dt);
+      if (this.shakeT > 0) this.shakeT = Math.max(0, this.shakeT - dt);
+
+      if (this.intro > 0) {
+        const before = this.intro;
+        this.intro -= dt;
+        if (before > 0.45 && this.intro <= 0.45) { this.eventText('出擊！', '#7cf7ff'); this.sfx('go'); }
+      } else if (!this.ended) {
+        this.elapsed += dt;
+        this.timeLeft = Math.max(0, this.stage.time - this.elapsed);
+        this.handleFire(dt, inp);
+        this.spawnShoes(dt);
+        this.handleBoxes();
+        this.handleEmotes(dt);
+        this.handleClock();
+        if (this.timeLeft <= 0) this.finish();
+      } else {
+        this.endT += dt;
+        if (this.endT > 1.3 && !this.reported) {
+          this.reported = true;
+          this.hooks.onEnd && this.hooks.onEnd(this.result());
+        }
+      }
+
+      for (const s of this.shoes) s.update(dt);
+      for (const b of this.boxes) b.update(dt);
+      this.collectDead();
+      this.particles.update(dt);
+      for (const t of this.texts) t.update(dt);
+      if (this.texts.length) this.texts = this.texts.filter((t) => !t.dead);
+    }
+
+    updateAim(dt, inp) {
+      const A = CFG.aim, a = this.aim, L = this.L;
+      let sx = inp ? inp.stick.x : 0, sy = inp ? inp.stick.y : 0;
+      const m = Math.hypot(sx, sy);
+      if (m < A.deadZone) { sx = 0; sy = 0; }
+      else { const k = (m - A.deadZone) / (1 - A.deadZone) / m; sx *= k; sy *= k; }
+      const tx = sx * A.maxSpeed * L.W, ty = sy * A.maxSpeed * L.W;
+      const rate = (sx || sy) ? A.accel : A.decel;
+      const k = 1 - Math.exp(-rate * dt);
+      a.vx += (tx - a.vx) * k; a.vy += (ty - a.vy) * k;
+      a.x += a.vx * dt; a.y += a.vy * dt;
+      this.clampAim();
+    }
+    clampAim() {
+      const a = this.aim, L = this.L, r = (L.aimDraw || 80) * 0.3;
+      const nx = clamp(a.x, r, L.W - r), ny = clamp(a.y, r, L.H - r);
+      if (nx !== a.x) a.vx = 0;
+      if (ny !== a.y) a.vy = 0;
+      a.x = nx; a.y = ny;
+    }
+
+    handleFire(dt, inp) {
+      this.cooldown -= dt;
+      if (inp && inp.pressed) this.fireBuffered = true;
+      if ((this.fireBuffered || (inp && inp.held)) && this.cooldown <= 0) {
+        this.fireBuffered = false;
+        this.cooldown = CFG.fire.cooldown;
+        this.shoot();
+      }
+    }
+
+    // ------------------------------------------------------------ 射擊與判定
+    shoot() {
+      const a = this.aim, L = this.L, R = L.R;
+      this.recoil = 0.1;
+      this.sfx('spray');
+      if (this.fx) this.sprayMist();
+
+      // 一次只算一個目標：重疊時取離靶心最近的
+      let best = null, bestD = Infinity;
+      for (const s of this.shoes) {
+        if (s.state !== 'fly' || !s.overlaps(a.x, a.y, R)) continue;
+        const d = (s.x - a.x) ** 2 + (s.y - a.y) ** 2;
+        if (d < bestD) { bestD = d; best = s; }
+      }
+      for (const b of this.boxes) {
+        if (b.dead || !b.overlaps(a.x, a.y, R)) continue;
+        const d = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+        if (d < bestD) { bestD = d; best = b; }
+      }
+      if (!best) return false;
+
+      if (this.fx) this.hitEffect(a.x, a.y);
+      if (best instanceof OD.StinkyBox) {
+        best.hit();
+        if (best.broken) this.explodeBox(best); else this.sfx('boxHit');
+      } else {
+        best.hit();
+        if (best.cleaned) this.onClean(best);
+        else this.sfx('pop');
+      }
+      return true;
+    }
+
+    onClean(s) {
+      const pts = s.type.score;
+      this.score += pts;
+      this.stats.full++;
+      this.combo++;
+      this.stats.maxCombo = Math.max(this.stats.maxCombo, this.combo);
+      this.sfx('ding');
+      const L = this.L;
+      this.addText(new OD.FloatingText('score', '+' + pts, s.x, s.y - L.shoeSize * 0.55,
+        { size: Math.round(L.W * 0.07), fill: '#ffe14d' }));
+      if (CFG.comboMilestones.includes(this.combo)) {
+        this.eventText('COMBO x' + this.combo + '！', this.combo >= 10 ? '#ff7bd5' : '#7cf7ff');
+        this.sfx('combo');
+      }
+      if (this.fx) {
+        const m = Math.max(s.w, s.h);
+        for (let i = 0; i < 7; i++) {
+          const ang = rand(0, TAU), sp = rand(60, 150);
+          this.particles.spawn('star', s.x, s.y, {
+            vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 30, life: rand(0.4, 0.6),
+            s0: m * 0.1, s1: m * 0.04, rot: rand(0, TAU), vr: rand(-6, 6),
+            color: i % 2 ? '#fff6a8' : '#ffffff', layer: 1, drag: 2,
+          });
+        }
+      }
+    }
+
+    sprayMist() {
+      const a = this.aim, R = this.L.R;
+      for (const side of ['left', 'right']) {
+        const n = this.nozzle(side);
+        const dx = a.x - n.x, dy = a.y - n.y;
+        // 一道由細到寬的噴流（0.16 秒淡出）
+        this.particles.spawn('jet', n.x, n.y, { tx: a.x, ty: a.y, life: 0.16, s0: R * 0.5, a0: 0.85, layer: 2 });
+        // 噴嘴口的小白霧
+        this.particles.spawn('puff', n.x, n.y, { vx: dx * 0.15, vy: dy * 0.15, life: 0.18, s0: 6, s1: 14, a0: 0.7, layer: 2 });
+        for (let i = 0; i < 16; i++) {
+          const life = rand(0.16, 0.25);
+          // 霧粒子在消失前剛好到達靶心附近（不超過 1.5R）
+          const jx = rand(-0.6, 0.6) * R, jy = rand(-0.6, 0.6) * R;
+          const k = rand(0.6, 1.05);
+          this.particles.spawn('mist', n.x + rand(-3, 3), n.y + rand(-3, 3), {
+            vx: (dx + jx) * k / life, vy: (dy + jy) * k / life, life,
+            s0: rand(2.5, 4), s1: rand(6, 10), a0: rand(0.5, 0.75), layer: 2,
+          });
+        }
+      }
+      // 靶心處的一小團霧（半徑不超過 1.5R）
+      for (let i = 0; i < 4; i++) {
+        this.particles.spawn('puff', a.x + rand(-0.4, 0.4) * R, a.y + rand(-0.4, 0.4) * R, {
+          vx: rand(-20, 20), vy: rand(-25, 5), life: rand(0.22, 0.32),
+          s0: R * 0.35, s1: R * 0.75, a0: 0.55, layer: 2,
+        });
+      }
+    }
+
+    hitEffect(x, y) {
+      const R = this.L.R;
+      this.particles.spawn('ring', x, y, { life: 0.3, s0: R * 0.3, s1: R * 1.35, a0: 1, color: '#e8feff', layer: 1, w: 5 });
+      this.particles.spawn('ring', x, y, { life: 0.22, s0: R * 0.2, s1: R * 0.95, a0: 0.9, color: '#7ff0ff', layer: 1, w: 3 });
+      for (let i = 0; i < 7; i++) {
+        const ang = rand(0, TAU), sp = rand(1.4, 2.8) * R;
+        const leaf = i % 2 === 1;
+        this.particles.spawn(leaf ? 'leaf' : 'spark', x, y, {
+          vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, life: rand(0.32, 0.45), drag: 4,
+          s0: R * (leaf ? 0.2 : 0.17), rot: rand(0, TAU), vr: rand(-8, 8),
+          color: leaf ? '#5fd85a' : '#fffbd0', layer: 1,
+        });
+      }
+    }
+
+    explodeBox(b) {
+      this.score += CFG.box.bonus;
+      this.stats.boxes++;
+      this.shakeT = CFG.box.shake;
+      this.sfx('explode');
+      const L = this.L;
+      this.addText(new OD.FloatingText('score', '+' + CFG.box.bonus, b.x, b.y - b.h * 0.2,
+        { size: Math.round(L.W * 0.08), fill: '#b6ff4d' }));
+      this.eventText('臭氣大爆發！！', '#b6ff4d', 1.5);
+      if (this.fx) {
+        for (let i = 0; i < 18; i++) {
+          const ang = rand(0, TAU), sp = rand(120, 320);
+          this.particles.spawn('chip', b.x, b.y, {
+            vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 120, ay: 700, life: rand(0.7, 1.1),
+            s0: b.w * rand(0.04, 0.08), rot: rand(0, TAU), vr: rand(-14, 14),
+            color: pick(['#9b6b3c', '#7a5230', '#b88a55', '#6b6f72']), layer: 1,
+          });
+        }
+        for (let i = 0; i < 14; i++) {
+          const ang = rand(0, TAU), sp = rand(40, 160);
+          this.particles.spawn('smoke', b.x, b.y, {
+            vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 30, life: rand(0.8, 1.3), drag: 1.8,
+            s0: b.w * 0.12, s1: b.w * 0.36, a0: 0.55, layer: 0,
+          });
+        }
+      }
+      // 噴出 8~12 隻鞋，往上、左右呈扇形
+      const B = CFG.box, n = B.shoesMin + ((Math.random() * (B.shoesMax - B.shoesMin + 1)) | 0);
+      const types = this.stage.shoeTypes;
+      const g = 0.55 * L.H * B.shoeSpeedMul / 0.75;
+      for (let i = 0; i < n; i++) {
+        const type = CFG.shoes[pick(types) - 1];
+        const f = n > 1 ? i / (n - 1) : 0.5;                 // 0 → 1：左到右
+        const vx = (f - 0.5) * 2 * L.W * rand(0.42, 0.55) * B.shoeSpeedMul / 0.75;
+        const apexY = rand(Math.max(L.hudBottom + L.shoeSize * 0.5, L.H * 0.08), Math.max(L.H * 0.12, b.y - L.H * 0.06));
+        const h = Math.max(L.H * 0.05, b.y - apexY);
+        const vy = -Math.sqrt(2 * g * h);
+        const s = new OD.Shoe(this, type, b.x + rand(-0.15, 0.15) * b.w, b.y, vx, vy, g, true);
+        s.entered = true;
+        this.shoes.push(s);
+      }
+    }
+
+    // ------------------------------------------------------------ 生成
+    spawnShoes(dt) {
+      const st = this.stage;
+      this.spawnT -= dt;
+      if (this.spawnT > 0) return;
+      const onField = this.shoes.reduce((n, s) => n + (s.state === 'fly' && !s.fromBox ? 1 : 0), 0);
+      if (onField >= st.maxOnField) { this.spawnT = 0.1; return; }
+      this.launchShoe();
+      if (st.doubleChance && Math.random() < st.doubleChance && onField + 1 < st.maxOnField) this.launchShoe();
+      this.spawnT = st.interval * rand(0.85, 1.15);
+    }
+
+    launchShoe() {
+      const L = this.L, st = this.stage;
+      const type = CFG.shoes[pick(st.shoeTypes) - 1];
+      const fromLeft = Math.random() < 0.5, dir = fromLeft ? 1 : -1;
+      const m = L.shoeSize;
+      const x0 = fromLeft ? -m * 0.6 : L.W + m * 0.6;
+      const y0 = L.H * rand(CFG.launchYMin, CFG.launchYMax);
+      const apexY = Math.max(L.H * rand(CFG.apexMin, CFG.apexMax), L.hudBottom + m * 0.45);
+      const vxAbs = L.W / (CFG.baseCrossTime / (type.speed * st.speedMul));
+      const dxApex = L.W * rand(0.35, 0.65) + m * 0.6;
+      const ta = dxApex / vxAbs, h = y0 - apexY;
+      const g = 2 * h / (ta * ta), vy = -2 * h / ta;
+      this.shoes.push(new OD.Shoe(this, type, x0, y0, vxAbs * dir, vy, g, false));
+      this._spawned = (this._spawned || 0) + 1;
+    }
+
+    collectDead() {
+      let any = false;
+      for (const s of this.shoes) {
+        if (!s.dead) continue;
+        any = true;
+        if (s.state === 'fly') this.onEscape(s);
+      }
+      if (any) this.shoes = this.shoes.filter((s) => !s.dead);
+      if (this.boxes.length && this.boxes.some((b) => b.dead)) this.boxes = this.boxes.filter((b) => !b.dead);
+    }
+
+    // 鞋子飛出畫面：噴到 1 下 → 拿一半分數；沒噴到 → 0 分
+    onEscape(s, atEnd) {
+      if (this.ended && !atEnd) return;
+      this.combo = 0;
+      if (s.hits === 1) {
+        const pts = Math.round(s.type.score * CFG.halfScoreRatio);
+        this.score += pts;
+        this.stats.half++;
+        this.sfx('half');
+        const L = this.L, m = L.shoeSize * 0.6;
+        const x = clamp(s.x, m, L.W - m), y = clamp(s.y, L.hudBottom + m, L.H - m);
+        this.addText(new OD.FloatingText('score', '+半分 ' + pts, x, y,
+          { size: Math.round(L.W * 0.055), fill: '#d6f5ff', stroke: '#1d3b5a' }));
+      }
+    }
+
+    handleBoxes() {
+      for (const p of this.boxPlan) {
+        if (!p.warned && this.elapsed >= p.at - CFG.box.warnTime) {
+          p.warned = true;
+          const L = this.L;
+          this.addText(new OD.FloatingText('warn', '⚠ 超級臭臭箱來襲！', L.W / 2, this.eventY(),
+            { size: Math.round(L.W * 0.058), fill: '#fff', stroke: '#7a0000', life: 1.4 }));
+          this.sfx('warn');
+        }
+        if (!p.spawned && this.elapsed >= p.at) {
+          p.spawned = true;
+          this.boxes.push(new OD.StinkyBox(this));
+        }
+      }
+    }
+
+    handleEmotes(dt) {
+      const E = CFG.emote;
+      this.emoteT -= dt;
+      if (this.emoteT > 0) return;
+      this.emoteT = rand(E.intervalMin, E.intervalMax);
+      const pos = this.findQuietSpot();
+      if (!pos) return;
+      const face = pick(E.faces);
+      const line = Math.random() < 0.65 ? pick(E.lines) : '';
+      this.addText(new OD.FloatingText('emote', face, pos.x, pos.y, { size: Math.round(this.L.W * 0.12), sub: line }));
+      if (face === '🤮' || face === '🤢') this.sfx('vomit');
+    }
+
+    // 遊戲區邊緣、離靶心夠遠、不擋 HUD 的位置
+    findQuietSpot() {
+      const L = this.L, a = this.aim, minD = CFG.emote.avoidAim * L.W;
+      for (let i = 0; i < 12; i++) {
+        const left = Math.random() < 0.5;
+        const x = left ? rand(0.13, 0.27) * L.W : rand(0.73, 0.87) * L.W;
+        const y = rand(L.hudBottom + L.W * 0.12, L.H * 0.62);
+        if (Math.hypot(x - a.x, y - a.y) >= minD) return { x, y };
+      }
+      return null;
+    }
+
+    // 事件文字放在離靶心較遠的上方或中段
+    eventY() {
+      const L = this.L;
+      const top = L.hudBottom + L.W * 0.1, mid = L.H * 0.58;
+      return Math.abs(this.aim.y - top) > Math.abs(this.aim.y - mid) ? top : mid;
+    }
+    eventText(text, fill, life) {
+      const L = this.L;
+      this.addText(new OD.FloatingText('event', text, L.W / 2, this.eventY(),
+        { size: Math.round(L.W * 0.1), fill, stroke: '#123', life: life || 1.2 }));
+    }
+    addText(t) {
+      if (this.texts.length > 24) this.texts.shift();
+      this.texts.push(t);
+    }
+
+    handleClock() {
+      if (!this.said10 && this.timeLeft <= 10) {
+        this.said10 = true;
+        this.eventText('最後 10 秒！', '#ff6b6b');
+      }
+      const sec = Math.ceil(this.timeLeft);
+      if (sec <= 5 && sec < this.lastTick && sec > 0) { this.lastTick = sec; this.sfx('tick'); }
+    }
+
+    finish() {
+      this.ended = true;
+      // 時間到時還在場上、噴到 1 下的鞋，照樣給一半分數
+      for (const s of this.shoes) if (s.state === 'fly' && s.hits === 1) { this.onEscape(s, true); s.hits = 0; }
+      this.eventText('TIME UP!', '#ffffff', 1.4);
+      this.sfx('go');
+    }
+
+    starsFor(score) {
+      const th = this.stage.stars;
+      return score >= th[2] ? 3 : score >= th[1] ? 2 : score >= th[0] ? 1 : 0;
+    }
+    result() {
+      const stars = this.starsFor(this.score);
+      return {
+        stageIndex: this.stageIndex, score: this.score, stars,
+        passed: stars >= CFG.passStars, ...this.stats,
+      };
+    }
+
+    sfx(name) { this.hooks.sfx && this.hooks.sfx(name); }
+
+    // ------------------------------------------------------------ 雙手與噴嘴
+    handTransform(side) {
+      const L = this.L, a = this.aim;
+      const left = side === 'left';
+      const x = left ? -L.W * 0.01 : L.W - L.handW + L.W * 0.01;
+      const top = L.H - L.handVisible;
+      const pivot = { x: x + L.handW * 0.5, y: L.H + L.handVisible * 0.4 };
+      const nz = OD.HAND_NOZZLE ? OD.HAND_NOZZLE[side] : [0.5, 0.06];
+      const nx = x + nz[0] * L.handW, ny = top + nz[1] * L.handH;
+      // 罐子朝靶心方向微微傾斜
+      const ang = clamp(Math.atan2(a.x - nx, ny - a.y) * 0.3, -0.22, 0.22);
+      const k = this.recoil / 0.1;                      // 噴射時往後震
+      const back = 9 * k;
+      return { x, top, pivot, ang, back, nx, ny };
+    }
+    nozzle(side) {
+      const t = this.handTransform(side);
+      const dx = t.nx - t.pivot.x, dy = t.ny - t.pivot.y;
+      const c = Math.cos(t.ang), s = Math.sin(t.ang);
+      return { x: t.pivot.x + dx * c - dy * s, y: t.pivot.y + dx * s + dy * c + t.back };
+    }
+
+    // ------------------------------------------------------------ 繪圖
+    render(ctx) {
+      const L = this.L;
+      ctx.clearRect(0, 0, L.W, L.H);
+      ctx.save();
+      if (this.shakeT > 0) {
+        const k = this.shakeT / CFG.box.shake;
+        ctx.translate((Math.random() - 0.5) * 10 * k, (Math.random() - 0.5) * 10 * k);
+      }
+      this.particles.draw(ctx, 0);
+      for (const b of this.boxes) b.draw(ctx);
+      for (const s of this.shoes) s.draw(ctx);
+      this.particles.draw(ctx, 1);
+      for (const t of this.texts) if (t.kind === 'score') t.draw(ctx);
+      this.drawHands(ctx);
+      this.particles.draw(ctx, 2);
+      this.drawAim(ctx);
+      for (const t of this.texts) if (t.kind !== 'score') t.draw(ctx);
+      if (this.intro > 0.45) this.drawReady(ctx);
+      ctx.restore();
+    }
+
+    drawHands(ctx) {
+      const L = this.L;
+      for (const side of ['left', 'right']) {
+        const img = OD.images['hand_' + side];
+        if (!img) continue;
+        const t = this.handTransform(side);
+        ctx.save();
+        ctx.translate(t.pivot.x, t.pivot.y + t.back);
+        ctx.rotate(t.ang);
+        ctx.drawImage(img, t.x - t.pivot.x, t.top - t.pivot.y, L.handW, L.handH);
+        ctx.restore();
+      }
+    }
+
+    drawAim(ctx) {
+      const L = this.L, a = this.aim, s = L.aimDraw;
+      ctx.globalAlpha = CFG.aim.opacity;
+      ctx.drawImage(OD.images.ui_crosshair, a.x - s / 2, a.y - s / 2, s, s);
+      ctx.globalAlpha = 1;
+    }
+
+    drawReady(ctx) {
+      const L = this.L;
+      ctx.font = `900 ${Math.round(L.W * 0.1)}px ${OD.FONT}`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+      ctx.lineWidth = 8; ctx.strokeStyle = '#123';
+      const y = L.H * 0.4 + Math.sin(this.intro * 12) * 3;
+      ctx.strokeText('準備！', L.W / 2, y);
+      ctx.fillStyle = '#fff'; ctx.fillText('準備！', L.W / 2, y);
+    }
+  }
+
+  OD.Game = Game;
+})((typeof window !== 'undefined' ? window : globalThis).OD);
