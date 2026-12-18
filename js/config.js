@@ -8,8 +8,9 @@
       opacity: 0.55,
       drawSize: 0.24,        // 靶心圖示直徑（×W）
       hitRadius: 0.092,      // 命中判定半徑（×W）
-      maxSpeed: 1.2,         // 推到底時每秒移動距離（×W）
-      accel: 10,             // 加速反應（越大越跟手）
+      maxSpeed: 0.8,         // 推到底時每秒移動距離（×W）
+      curve: 1.7,            // 推桿反應曲線：>1 時小幅推動移動更慢、方便微調
+      accel: 7,              // 加速反應（越大越跟手）
       decel: 14,             // 放開後減速
       deadZone: 0.12,        // 搖桿死區（0~1）
     },
@@ -51,7 +52,7 @@
       warnTime: 0.5,         // 出現前警告
       shoesMin: 8,
       shoesMax: 12,
-      shoeSpeedMul: 0.75,    // 噴出的鞋比平常慢
+      shoeSpeedMul: 0.6,     // 噴出的鞋比平常慢（靶心變慢後，讓玩家來得及連續收割）
       yMin: 0.2, yMax: 0.36, // 飄行高度（×H）
       bobAmp: 0.035,         // 上下晃動幅度（×H）
       swayAmp: 0.06,         // 左右來回幅度（×W）
@@ -64,17 +65,17 @@
       {
         id: 1, name: '1-1 晾衣頂樓', time: 30, interval: 1.2, maxOnField: 4, speedMul: 0.85,
         shoeTypes: [1, 2, 7, 8, 9], doubleChance: 0, boxes: [1, 2],
-        stars: [1200, 3700, 4600], theme: 'day',
+        stars: [1500, 3700, 4400], theme: 'day',
       },
       {
         id: 2, name: '1-2 傍晚頂樓', time: 40, interval: 0.9, maxOnField: 6, speedMul: 1.0,
         shoeTypes: [1, 2, 3, 4, 5, 6, 7, 8], doubleChance: 0, boxes: [1, 2],
-        stars: [3000, 6200, 8200], theme: 'dusk',
+        stars: [2500, 5600, 7400], theme: 'dusk',
       },
       {
         id: 3, name: '1-3 夜晚決戰', time: 45, interval: 0.65, maxOnField: 8, speedMul: 1.2,
         shoeTypes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], doubleChance: 0.25, boxes: [1, 3],
-        stars: [4000, 7500, 11000], theme: 'night',
+        stars: [2800, 4900, 6600], theme: 'night',
       },
     ],
     passStars: 2,            // 2 星過關

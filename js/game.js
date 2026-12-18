@@ -105,7 +105,11 @@
       let sx = inp ? inp.stick.x : 0, sy = inp ? inp.stick.y : 0;
       const m = Math.hypot(sx, sy);
       if (m < A.deadZone) { sx = 0; sy = 0; }
-      else { const k = (m - A.deadZone) / (1 - A.deadZone) / m; sx *= k; sy *= k; }
+      else {
+        // 去掉死區後套上反應曲線：輕推慢、推到底才全速
+        const u = Math.min(1, (m - A.deadZone) / (1 - A.deadZone));
+        const k = Math.pow(u, A.curve || 1) / m; sx *= k; sy *= k;
+      }
       const tx = sx * A.maxSpeed * L.W, ty = sy * A.maxSpeed * L.W;
       const rate = (sx || sy) ? A.accel : A.decel;
       const k = 1 - Math.exp(-rate * dt);
@@ -268,7 +272,7 @@
       for (let i = 0; i < n; i++) {
         const type = CFG.shoes[pick(types) - 1];
         const f = n > 1 ? i / (n - 1) : 0.5;                 // 0 → 1：左到右
-        const vx = (f - 0.5) * 2 * L.W * rand(0.42, 0.55) * B.shoeSpeedMul / 0.75;
+        const vx = (f - 0.5) * 2 * L.W * rand(0.3, 0.42) * B.shoeSpeedMul / 0.75;
         const apexY = rand(Math.max(L.hudBottom + L.shoeSize * 0.5, L.H * 0.08), Math.max(L.H * 0.12, b.y - L.H * 0.06));
         const h = Math.max(L.H * 0.05, b.y - apexY);
         const vy = -Math.sqrt(2 * g * h);

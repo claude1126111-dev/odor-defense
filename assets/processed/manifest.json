@@ -3,8 +3,8 @@
   "images": {
     "pose_wave": {
       "file": "pose_wave.png",
-      "w": 336,
-      "h": 350,
+      "w": 672,
+      "h": 700,
       "source": "character_poses.png",
       "src_bbox": [
         25,
@@ -12,12 +12,13 @@
         361,
         372
       ],
-      "method": "flood-fill"
+      "method": "flood-fill",
+      "upscale": 2
     },
     "pose_point": {
       "file": "pose_point.png",
-      "w": 300,
-      "h": 349,
+      "w": 600,
+      "h": 698,
       "source": "character_poses.png",
       "src_bbox": [
         475,
@@ -25,12 +26,13 @@
         775,
         372
       ],
-      "method": "flood-fill"
+      "method": "flood-fill",
+      "upscale": 2
     },
     "pose_spray": {
       "file": "pose_spray.png",
-      "w": 352,
-      "h": 350,
+      "w": 704,
+      "h": 700,
       "source": "character_poses.png",
       "src_bbox": [
         80,
@@ -38,12 +40,13 @@
         432,
         756
       ],
-      "method": "flood-fill"
+      "method": "flood-fill",
+      "upscale": 2
     },
     "pose_thumbsup": {
       "file": "pose_thumbsup.png",
-      "w": 286,
-      "h": 350,
+      "w": 572,
+      "h": 700,
       "source": "character_poses.png",
       "src_bbox": [
         506,
@@ -51,12 +54,13 @@
         792,
         756
       ],
-      "method": "flood-fill"
+      "method": "flood-fill",
+      "upscale": 2
     },
     "pose_finger": {
       "file": "pose_finger.png",
-      "w": 291,
-      "h": 361,
+      "w": 582,
+      "h": 722,
       "source": "character_poses.png",
       "src_bbox": [
         74,
@@ -64,12 +68,13 @@
         365,
         1152
       ],
-      "method": "flood-fill"
+      "method": "flood-fill",
+      "upscale": 2
     },
     "pose_cheer": {
       "file": "pose_cheer.png",
-      "w": 321,
-      "h": 351,
+      "w": 642,
+      "h": 702,
       "source": "character_poses.png",
       "src_bbox": [
         481,
@@ -77,7 +82,8 @@
         802,
         1152
       ],
-      "method": "flood-fill"
+      "method": "flood-fill",
+      "upscale": 2
     },
     "character_full": {
       "file": "character_full.png",

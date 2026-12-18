@@ -61,7 +61,7 @@ function play(stageIndex, P) {
       const full = CFG.aim.maxSpeed * W;
       // 人手會跟著目標移動（前饋）＋修正誤差（比例控制）
       const fx = (target.vx || 0) * P.lead, fy = (target.vy || 0) * P.lead;
-      stick = { x: clamp1((fx + dx * P.gain) / full), y: clamp1((fy + dy * P.gain) / full) };
+      stick = toStick((fx + dx * P.gain) / full, (fy + dy * P.gain) / full);
       held = Math.hypot(dx, dy) < R * P.fireDist + R * 0.3;
     }
     if (idle > 0) idle -= DT;
@@ -72,6 +72,14 @@ function play(stageIndex, P) {
   return r;
 }
 function clamp1(v) { return Math.max(-1, Math.min(1, v)); }
+// 想要的速度比例 → 推桿位置（人會自然適應死區與反應曲線）
+function toStick(vx, vy) {
+  const A = CFG.aim, m = Math.hypot(vx, vy);
+  if (m < 1e-4) return { x: 0, y: 0 };
+  const v = Math.min(1, m);
+  const push = A.deadZone + (1 - A.deadZone) * Math.pow(v, 1 / (A.curve || 1));
+  return { x: vx / m * push, y: vy / m * push };
+}
 
 function choose(g, P, cur) {
   const live = (o) => o && !o.dead && o.state !== 'knocked';

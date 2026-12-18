@@ -17,7 +17,7 @@ import os
 import sys
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from scipy import ndimage
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -27,6 +27,7 @@ OUT = os.path.join(SRC, "processed")
 ALPHA_SOLID = 40       # 判斷「有東西」的 alpha 門檻（連通區塊用）
 ALPHA_NOISE = 10       # 低於這個值的 alpha 視為雜訊歸零
 PAD = 4                # 裁切時四周留白
+POSE_SCALE = 2         # 角色姿勢放大倍率
 OPEN_SHOES = {"rainboot": 8}   # 臭氣線黏在鞋子上、需要額外切斷的鞋（值 = opening 半徑 px）
 
 EIGHT = np.ones((3, 3), dtype=bool)
@@ -38,6 +39,18 @@ manifest = {"generated_by": "tools/prep_assets.py", "images": {}}
 def load_rgba(name):
     im = Image.open(os.path.join(SRC, name))
     return im.mode, np.array(im.convert("RGBA"))
+
+
+def upscale(arr, k):
+    """原圖解析度不足（每個姿勢只有約 300px 寬）：Lanczos 放大後做輕微銳化，
+    讓手機高解析螢幕上不會糊成一片。只處理 RGB，alpha 只放大不銳化。"""
+    im = Image.fromarray(arr, "RGBA")
+    big = im.resize((im.width * k, im.height * k), Image.LANCZOS)
+    rgb = big.convert("RGB").filter(ImageFilter.UnsharpMask(radius=1.8, percent=90, threshold=2))
+    rgb = rgb.filter(ImageFilter.UnsharpMask(radius=0.8, percent=50, threshold=1))
+    out = np.array(rgb.convert("RGBA"))
+    out[:, :, 3] = np.array(big)[:, :, 3]
+    return out
 
 
 def has_real_alpha(mode, arr):
@@ -180,8 +193,9 @@ def do_character_poses():
             cell = keep_mask(cell, keep, grow=2)
             cell, bb = trim(cell)
             bb = (bb[0] + x0, bb[1] + y0, bb[2] + x0, bb[3] + y0)
+            cell = upscale(cell, POSE_SCALE)
             save(cell, names[r * cols + c] + ".png", "character_poses.png", bb,
-                 method=method)
+                 method=method, upscale=POSE_SCALE)
 
 
 def do_shoes():
