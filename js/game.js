@@ -26,7 +26,9 @@
       this.intro = 1.3;                 // 「準備…出擊！」
       this.ended = false; this.endT = 0; this.reported = false;
       this.score = 0;
-      this.stats = { full: 0, half: 0, boxes: 0, maxCombo: 0 };
+      this.stats = { full: 0, half: 0, boxes: 0, maxCombo: 0, rageKills: 0, rageUses: 0 };
+      this.rage = { meter: 0, uses: 0, max: this.stage.rageMax === undefined ? 1 : this.stage.rageMax, active: false, t: 0, tick: 0, ready: false };
+      this.flashT = 0;
       this.combo = 0;
       this.shoes = []; this.boxes = []; this.texts = [];
       this.particles.clear();
@@ -70,6 +72,7 @@
       this.updateAim(dt, inp);
       if (this.recoil > 0) this.recoil = Math.max(0, this.recoil - dt);
       if (this.shakeT > 0) this.shakeT = Math.max(0, this.shakeT - dt);
+      if (this.flashT > 0) this.flashT = Math.max(0, this.flashT - dt);
 
       if (this.intro > 0) {
         const before = this.intro;
@@ -79,7 +82,8 @@
       } else if (!this.ended) {
         this.elapsed += dt;
         this.timeLeft = Math.max(0, this.stage.time - this.elapsed);
-        this.handleFire(dt, inp);
+        this.handleRage(dt, inp);
+        if (!this.rage.active) this.handleFire(dt, inp);
         this.spawnShoes(dt);
         this.handleBoxes();
         this.handleEmotes(dt);
@@ -160,6 +164,7 @@
       if (this.fx) this.hitEffect(a.x, a.y);
       if (best instanceof OD.StinkyBox) {
         best.hit();
+        this.addRage(CFG.rage.gainBoxHit);
         if (best.broken) this.explodeBox(best); else this.sfx('boxHit');
       } else {
         best.hit();
@@ -169,16 +174,19 @@
       return true;
     }
 
-    onClean(s) {
-      const pts = s.type.score;
+    onClean(s, mul) {
+      const pts = Math.round(s.type.score * (mul || 1));
       this.score += pts;
       this.stats.full++;
+      if (mul > 1) this.stats.rageKills++;
+      this.addRage(CFG.rage.gainFull);
       this.combo++;
       this.stats.maxCombo = Math.max(this.stats.maxCombo, this.combo);
       this.sfx('ding');
       const L = this.L;
       this.addText(new OD.FloatingText('score', '+' + pts, s.x, s.y - L.shoeSize * 0.55,
-        { size: Math.round(L.W * 0.07), fill: '#ffe14d' }));
+        mul > 1 ? { size: Math.round(L.W * 0.08), fill: '#ff7be0', stroke: '#3a0030' }
+                : { size: Math.round(L.W * 0.07), fill: '#ffe14d' }));
       if (CFG.comboMilestones.includes(this.combo)) {
         this.eventText('COMBO x' + this.combo + '！', this.combo >= 10 ? '#ff7bd5' : '#7cf7ff');
         this.sfx('combo', this.combo);
@@ -243,6 +251,7 @@
     explodeBox(b) {
       this.score += CFG.box.bonus;
       this.stats.boxes++;
+      this.addRage(CFG.rage.gainBox);
       this.shakeT = CFG.box.shake;
       this.sfx('explode');
       const L = this.L;
@@ -283,16 +292,144 @@
       }
     }
 
+    // ------------------------------------------------------------ 集氣條與狂暴模式
+    addRage(v) {
+      const r = this.rage;
+      if (r.active || r.uses >= r.max || this.ended) return;
+      r.meter = Math.min(1, r.meter + v);
+      this.checkRageReady();
+    }
+    checkRageReady() {
+      const r = this.rage;
+      if (r.meter >= 1 && !r.ready && !r.active && r.uses < r.max) {
+        r.ready = true;
+        const L = this.L;
+        this.addText(new OD.FloatingText('event', '集氣完成！按狂暴鍵！', L.W / 2, this.eventY(),
+          { size: Math.round(L.W * 0.072), fill: '#ffb3f0', stroke: '#3a0030', life: 1.5 }));
+        this.sfx('rageReady');
+      }
+    }
+    canRage() {
+      const r = this.rage;
+      return !this.ended && this.intro <= 0 && !r.active && r.meter >= 1 && r.uses < r.max;
+    }
+    handleRage(dt, inp) {
+      const r = this.rage, C = CFG.rage;
+      if (!r.active) {
+        // 保底：第一次之前，集氣條至少跟著時間長，關卡過 55% 時一定滿
+        if (r.uses === 0) {
+          const floor = Math.min(1, this.elapsed / (this.stage.time * C.guaranteeBy));
+          if (r.meter < floor) { r.meter = floor; this.checkRageReady(); }
+        }
+        if (inp && inp.rage && this.canRage()) this.startRage();
+        // 一直沒按：快結束時自動開啟，確保每關至少狂暴一次
+        else if (r.uses === 0 && this.canRage() && this.timeLeft <= C.duration + C.autoLeft) this.startRage();
+        return;
+      }
+      r.t -= dt;
+      r.meter = Math.max(0, r.t / C.duration);
+      r.tick -= dt;
+      if (r.tick <= 0) { r.tick += C.tick; this.beamHit(); }
+      if (r.t <= 0) this.endRage();
+    }
+    startRage() {
+      const r = this.rage, C = CFG.rage, L = this.L;
+      r.active = true; r.t = C.duration; r.tick = 0; r.uses++; r.ready = false; r.meter = 1;
+      this.stats.rageUses++;
+      this.shakeT = 0.35; this.flashT = 0.35;
+      // 清掉畫面上的其他提示字，讓狂暴橫幅（UI）獨佔；沒有 UI 時（模擬）才在畫布上寫字
+      this.texts = this.texts.filter((t) => t.kind === 'score');
+      if (!this.hooks.rage) {
+        this.addText(new OD.FloatingText('event', '筱萱姐姐被臭瘋啦！！', L.W / 2, L.hudBottom + L.W * 0.16,
+          { size: Math.round(L.W * 0.082), fill: '#ff5ab8', stroke: '#2a0018', life: 1.9 }));
+      }
+      this.sfx('rage');
+      this.hooks.rage && this.hooks.rage(true);
+      for (let i = 0; i < C.volley; i++) this.launchShoe();
+      this.spawnT = Math.min(this.spawnT, 0.2);
+    }
+    endRage(silent) {
+      const r = this.rage;
+      r.active = false; r.meter = 0; r.t = 0; r.ready = false;
+      if (!silent) { this.eventText('呼…冷靜下來了', '#9fe8ff', 1.1); this.sfx('rageEnd'); }
+      this.hooks.rage && this.hooks.rage(false);
+    }
+    // 死光路徑：兩道噴流從噴嘴匯聚到靶心，再合成一道粗光束穿出畫面
+    beamSegments() {
+      const L = this.L, a = this.aim, C = CFG.rage;
+      const nl = this.nozzle('left'), nr = this.nozzle('right');
+      const ox = (nl.x + nr.x) / 2, oy = (nl.y + nr.y) / 2;
+      let dx = a.x - ox, dy = a.y - oy;
+      const m = Math.hypot(dx, dy) || 1; dx /= m; dy /= m;
+      const far = Math.hypot(L.W, L.H) * 1.2;
+      const hw = C.beamWidth * L.W / 2;
+      return [
+        { x0: nl.x, y0: nl.y, x1: a.x, y1: a.y, hw: hw * 0.55 },
+        { x0: nr.x, y0: nr.y, x1: a.x, y1: a.y, hw: hw * 0.55 },
+        { x0: a.x, y0: a.y, x1: a.x + dx * far, y1: a.y + dy * far, hw },
+      ];
+    }
+    beamHit() {
+      const segs = this.beamSegments();
+      const near = (seg, x, y) => {
+        const vx = seg.x1 - seg.x0, vy = seg.y1 - seg.y0, l2 = vx * vx + vy * vy || 1;
+        const t = clamp(((x - seg.x0) * vx + (y - seg.y0) * vy) / l2, 0, 1);
+        return { x: seg.x0 + vx * t, y: seg.y0 + vy * t };
+      };
+      let hitAny = false;
+      for (const s of this.shoes) {
+        if (s.state !== 'fly') continue;
+        for (const seg of segs) {
+          const p = near(seg, s.x, s.y);
+          if (!s.overlaps(p.x, p.y, seg.hw)) continue;
+          while (!s.cleaned) s.hit();
+          this.onClean(s, CFG.rage.scoreMul);
+          if (this.fx) this.hitEffect(s.x, s.y);
+          hitAny = true;
+          break;
+        }
+      }
+      for (const b of this.boxes) {
+        if (b.dead) continue;
+        for (const seg of segs) {
+          const p = near(seg, b.x, b.y);
+          if (!b.overlaps(p.x, p.y, seg.hw)) continue;
+          b.hit();
+          if (b.broken) this.explodeBox(b); else this.sfx('boxHit');
+          if (this.fx) this.hitEffect(b.x, b.y);
+          hitAny = true;
+          break;
+        }
+      }
+      this.sfx('beam');
+      if (this.fx) {
+        const main = segs[2];
+        for (let i = 0; i < 5; i++) {
+          const t = Math.random() * 0.6;
+          const x = main.x0 + (main.x1 - main.x0) * t, y = main.y0 + (main.y1 - main.y0) * t;
+          const ang = rand(0, TAU), sp = rand(60, 200);
+          this.particles.spawn('spark', x, y, {
+            vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, life: rand(0.25, 0.4), drag: 3,
+            s0: main.hw * rand(0.15, 0.3), rot: rand(0, TAU), vr: rand(-8, 8),
+            color: i % 2 ? '#ffd6f6' : '#c9fbff', layer: 2,
+          });
+        }
+      }
+      return hitAny;
+    }
+
     // ------------------------------------------------------------ 生成
     spawnShoes(dt) {
       const st = this.stage;
       this.spawnT -= dt;
       if (this.spawnT > 0) return;
+      const R = CFG.rage, raging = this.rage.active;
+      const maxOn = st.maxOnField + (raging ? R.extraOnField : 0);
       const onField = this.shoes.reduce((n, s) => n + (s.state === 'fly' && !s.fromBox ? 1 : 0), 0);
-      if (onField >= st.maxOnField) { this.spawnT = 0.1; return; }
+      if (onField >= maxOn) { this.spawnT = 0.1; return; }
       this.launchShoe();
-      if (st.doubleChance && Math.random() < st.doubleChance && onField + 1 < st.maxOnField) this.launchShoe();
-      this.spawnT = st.interval * rand(0.85, 1.15);
+      if (st.doubleChance && Math.random() < st.doubleChance && onField + 1 < maxOn) this.launchShoe();
+      this.spawnT = st.interval * rand(0.85, 1.15) * (raging ? R.spawnMul : 1);
     }
 
     launchShoe() {
@@ -331,6 +468,7 @@
         const pts = Math.round(s.type.score * CFG.halfScoreRatio);
         this.score += pts;
         this.stats.half++;
+        this.addRage(CFG.rage.gainHalf);
         this.sfx('half');
         const L = this.L, m = L.shoeSize * 0.6;
         const x = clamp(s.x, m, L.W - m), y = clamp(s.y, L.hudBottom + m, L.H - m);
@@ -408,6 +546,7 @@
 
     finish() {
       this.ended = true;
+      if (this.rage.active) this.endRage(true);
       // 時間到時還在場上、噴到 1 下的鞋，照樣給一半分數
       for (const s of this.shoes) if (s.state === 'fly' && s.hits === 1) { this.onEscape(s, true); s.hits = 0; }
       this.eventText('TIME UP!', '#ffffff', 1.4);
@@ -440,7 +579,7 @@
       // 罐子朝靶心方向微微傾斜
       const ang = clamp(Math.atan2(a.x - nx, ny - a.y) * 0.3, -0.22, 0.22);
       const k = this.recoil / 0.1;                      // 噴射時往後震
-      const back = 9 * k;
+      const back = 9 * k + (this.rage && this.rage.active ? 4 + Math.sin(this.elapsed * 55 + (left ? 0 : 1.7)) * 4 : 0);
       return { x, top, pivot, ang, back, nx, ny };
     }
     nozzle(side) {
@@ -459,16 +598,61 @@
         const k = this.shakeT / CFG.box.shake;
         ctx.translate((Math.random() - 0.5) * 10 * k, (Math.random() - 0.5) * 10 * k);
       }
+      if (this.rage.active) this.drawRageTint(ctx);
       this.particles.draw(ctx, 0);
       for (const b of this.boxes) b.draw(ctx);
       for (const s of this.shoes) s.draw(ctx);
       this.particles.draw(ctx, 1);
       for (const t of this.texts) if (t.kind === 'score') t.draw(ctx);
+      if (this.rage.active) this.drawBeam(ctx);
       this.drawHands(ctx);
       this.particles.draw(ctx, 2);
       this.drawAim(ctx);
       for (const t of this.texts) if (t.kind !== 'score') t.draw(ctx);
       if (this.intro > 0.45) this.drawReady(ctx);
+      ctx.restore();
+      if (this.flashT > 0) {
+        ctx.fillStyle = `rgba(255, 235, 250, ${(this.flashT / 0.35) * 0.7})`;
+        ctx.fillRect(0, 0, L.W, L.H);
+      }
+    }
+
+    drawRageTint(ctx) {
+      const L = this.L, t = this.elapsed;
+      const pulse = 0.5 + 0.5 * Math.sin(t * 10);
+      const g = ctx.createRadialGradient(L.W / 2, L.H * 0.5, L.W * 0.35, L.W / 2, L.H * 0.5, Math.hypot(L.W, L.H) * 0.6);
+      g.addColorStop(0, 'rgba(255, 40, 150, 0)');
+      g.addColorStop(1, `rgba(255, 30, 140, ${0.28 + 0.12 * pulse})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, L.W, L.H);
+    }
+    drawBeam(ctx) {
+      const segs = this.beamSegments(), t = this.elapsed;
+      const fade = Math.min(1, this.rage.t / 0.3, (CFG.rage.duration - this.rage.t) / 0.15 + 0.2);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      const flick = 1 + 0.12 * Math.sin(t * 47) + 0.06 * Math.sin(t * 83);
+      for (const seg of segs) {
+        const layers = [
+          [seg.hw * 2.6 * flick, `rgba(255, 60, 190, ${0.18 * fade})`],
+          [seg.hw * 1.7 * flick, `rgba(255, 110, 220, ${0.35 * fade})`],
+          [seg.hw * 1.05 * flick, `rgba(120, 240, 255, ${0.6 * fade})`],
+          [seg.hw * 0.45 * flick, `rgba(255, 255, 255, ${0.95 * fade})`],
+        ];
+        for (const [w, c] of layers) {
+          ctx.lineWidth = w; ctx.strokeStyle = c;
+          ctx.beginPath(); ctx.moveTo(seg.x0, seg.y0); ctx.lineTo(seg.x1, seg.y1); ctx.stroke();
+        }
+      }
+      // 靶心處的能量球
+      const a = this.aim, r = segs[2].hw * (1.3 + 0.2 * Math.sin(t * 30));
+      const g = ctx.createRadialGradient(a.x, a.y, 0, a.x, a.y, r * 1.6);
+      g.addColorStop(0, `rgba(255, 255, 255, ${fade})`);
+      g.addColorStop(0.4, `rgba(255, 140, 230, ${0.7 * fade})`);
+      g.addColorStop(1, 'rgba(255, 60, 190, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(a.x, a.y, r * 1.6, 0, TAU); ctx.fill();
       ctx.restore();
     }
 

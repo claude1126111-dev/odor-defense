@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261218e">
+  <link rel="stylesheet" href="css/style.css?v=20261218f">
 </head>
 <body>
   <div id="app">
@@ -103,6 +103,15 @@
           </div>
         </div>
       </div>
+      <div id="rageBanner" class="rage-banner hidden" aria-hidden="true">
+        <img src="assets/processed/pose_spray.webp" alt="" draggable="false">
+        <div class="rb-text"><small>筱萱姐姐</small>被臭瘋啦！！</div>
+        <div class="rb-sub">破壞死光超級噴霧！</div>
+      </div>
+      <button id="rageBtn" class="rage-btn" aria-label="狂暴模式">
+        <span class="rage-ring"></span>
+        <span class="rage-core"><b id="rageLabel">集氣</b><small id="rageUses"></small></span>
+      </button>
       <div id="controls" class="controls">
         <div id="joyZone" class="joy-zone">
           <div id="joyBase" class="joy-base">
@@ -147,6 +156,7 @@
               <li><span><i>💨</i>半除臭</span><b id="stHalf">0</b></li>
               <li><span><i>📦</i>打爆箱子</span><b id="stBox">0</b></li>
               <li><span><i>🔥</i>最高 COMBO</span><b id="stCombo">0</b></li>
+              <li><span><i>⚡</i>死光擊破</span><b id="stRage">0</b></li>
             </ul>
           </div>
         </div>
@@ -163,13 +173,13 @@
     <div id="rotateHint" class="rotate-hint">請把手機轉成直向 📱</div>
   </div>
 
-  <script src="js/config.js?v=20261218e"></script>
-  <script src="js/storage.js?v=20261218e"></script>
-  <script src="js/audio.js?v=20261218e"></script>
-  <script src="js/assets.js?v=20261218e"></script>
-  <script src="js/input.js?v=20261218e"></script>
-  <script src="js/entities.js?v=20261218e"></script>
-  <script src="js/game.js?v=20261218e"></script>
-  <script src="js/ui.js?v=20261218e"></script>
+  <script src="js/config.js?v=20261218f"></script>
+  <script src="js/storage.js?v=20261218f"></script>
+  <script src="js/audio.js?v=20261218f"></script>
+  <script src="js/assets.js?v=20261218f"></script>
+  <script src="js/input.js?v=20261218f"></script>
+  <script src="js/entities.js?v=20261218f"></script>
+  <script src="js/game.js?v=20261218f"></script>
+  <script src="js/ui.js?v=20261218f"></script>
 </body>
 </html>

@@ -4,6 +4,7 @@
     stick: { x: 0, y: 0 },       // -1 ~ 1
     fireHeld: false,
     firePressed: false,          // 這一幀剛按下（由遊戲讀取後清掉）
+    ragePressed: false,          // 按了狂暴鍵（由遊戲讀取後清掉）
     enabled: false,
   };
   const keys = new Set();
@@ -40,6 +41,8 @@
     baseEl = root.querySelector('#joyBase');
     knobEl = root.querySelector('#joyKnob');
     shootEl = root.querySelector('#shootZone');
+    const rageEl = root.querySelector('#rageBtn');
+    if (rageEl) rageEl.addEventListener('pointerdown', (e) => { e.preventDefault(); input.ragePressed = true; });
 
     joyEl.addEventListener('pointerdown', (e) => {
       e.preventDefault();
@@ -73,6 +76,7 @@
       const k = normKey(e);
       if (!k) return;
       if (input.enabled) e.preventDefault();
+      if (k === 'rage') { input.ragePressed = true; return; }
       if (k === ' ' && !keys.has(' ')) { input.firePressed = true; shootEl.classList.add('active'); }
       keys.add(k);
       if (k === ' ') input.fireHeld = true;
@@ -90,6 +94,7 @@
     const map = {
       ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd',
       ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', Space: ' ',
+      KeyE: 'rage', ShiftLeft: 'rage', ShiftRight: 'rage', Enter: 'rage',
     };
     return map[e.code] || null;
   }
@@ -107,11 +112,13 @@
     return input.stick;
   };
   input.consumePress = function () { const p = input.firePressed; input.firePressed = false; return p; };
+  input.consumeRage = function () { const p = input.ragePressed; input.ragePressed = false; return p; };
   input.reset = function () {
     keys.clear();
     firePointers.clear();
     input.fireHeld = false;
     input.firePressed = false;
+    input.ragePressed = false;
     shootEl && shootEl.classList.remove('active');
     releaseJoy();
   };

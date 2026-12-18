@@ -151,6 +151,24 @@
       Music.stop(0.4);
     },
     click() { tone('sine', 880, 600, 0.06, 0.12); },
+    // 集氣完成：亮晶晶的上行音
+    rageReady() { notes(['C6', 'E6', 'G6', 'C7'], 0.06, 'triangle', 0.1, 0.18); noise(0.3, 0.05, 'highpass', 7000, 9000, 1, 0.1); },
+    // 狂暴開啟：低吼上衝＋強力和弦＋爆音
+    rage() {
+      tone('sawtooth', 70, 420, 0.7, 0.22);
+      tone('square', 110, 880, 0.6, 0.08, 0.05);
+      noise(0.9, 0.35, 'bandpass', 300, 3500, 1.2);
+      tone('sine', 90, 40, 0.6, 0.6, 0.55);
+      noise(0.6, 0.4, 'lowpass', 3000, 200, 0.8, 0.55);
+      [n('E4'), n('B4'), n('E5'), n('G#5')].forEach((m) => tone('sawtooth', midiHz(m), 0, 0.8, 0.05, 0.55));
+    },
+    // 死光持續的電流聲（每次判定一下，已限頻）
+    beam() {
+      if (!throttle('beam', 0.07)) return;
+      tone('sawtooth', 180 + Math.random() * 40, 120, 0.09, 0.07);
+      noise(0.08, 0.09, 'bandpass', 2400, 1600, 3);
+    },
+    rageEnd() { tone('triangle', 660, 220, 0.45, 0.12); noise(0.4, 0.08, 'lowpass', 2000, 300, 1); },
     page() { noise(0.08, 0.05, 'bandpass', 1800, 3200, 1.5); tone('sine', 660, 880, 0.08, 0.06); },
     fail() { notes(['G4', 'F#4', 'F4', 'E4'], 0.22, 'triangle', 0.16, 0.3); },
     win() {
@@ -229,11 +247,11 @@
     start(name) {
       this.want = name;
       if (!ctx) return;
-      if (this.cur === name && this.timer) { this.mul = 1; this.applyGain(0.3); return; }
+      if (this.cur === name && this.timer) { this.hurry = false; this.raging = false; this.refreshMul(); this.applyGain(0.3); return; }
       this.stop(0.25, true);
       const tr = TRACKS[name];
       if (!tr) return;
-      this.cur = name; this.step = 0; this.mul = 1;
+      this.cur = name; this.step = 0; this.hurry = false; this.raging = false; this.refreshMul();
       this.next = ctx.currentTime + 0.12;
       this.applyGain(0.4);
       this.timer = setInterval(() => this.tick(), 25);
@@ -249,12 +267,15 @@
         musicBus.gain.linearRampToValueAtTime(0, t + (fade || 0.2));
       }
     },
-    boost(on) { this.mul = on ? 1.12 : 1; },
+    hurry: false, raging: false,
+    boost(on) { this.hurry = !!on; this.refreshMul(); },
+    setRage(on) { this.raging = !!on; this.refreshMul(); this.applyGain(0.2); },
+    refreshMul() { this.mul = (this.hurry ? 1.12 : 1) * (this.raging ? 1.18 : 1); },
     duck(on) { this.ducked = on; this.applyGain(0.3); },
     applyGain(ramp) {
       if (!ctx) return;
       const tr = TRACKS[this.cur];
-      const v = !musicOn || !tr ? 0 : tr.vol * (this.ducked ? 0.3 : 1);
+      const v = !musicOn || !tr ? 0 : tr.vol * (this.ducked ? 0.3 : 1) * (this.raging ? 1.15 : 1);
       const t = ctx.currentTime;
       musicBus.gain.cancelScheduledValues(t);
       musicBus.gain.setValueAtTime(musicBus.gain.value, t);
@@ -326,5 +347,6 @@
     },
     music(name) { if (name) Music.start(name); else Music.stop(0.3); },
     duck(on) { Music.duck(on); },
+    rage(on) { Music.setRage(on); },
   };
 })(window.OD = window.OD || {});

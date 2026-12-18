@@ -340,6 +340,87 @@ img { -webkit-user-drag: none; user-select: none; }
 }
 .panel h2 { font-size: 7cqw; font-weight: 900; margin-bottom: 1cqw; }
 
+/* ---------- 集氣條／狂暴鍵（兩罐噴霧中間） ---------- */
+.rage-btn {
+  --p: 0; --c1: #7cf7ff; --c2: #2f8fff;
+  position: absolute; z-index: 4; left: 50%; bottom: calc(44cqw + var(--sab) - 9cqw);
+  width: 21cqw; height: 21cqw; margin-left: -10.5cqw; padding: 0; border-radius: 50%;
+  background: none; touch-action: none;
+  filter: drop-shadow(0 1cqw 1.4cqw rgba(0, 10, 30, .5));
+}
+.rage-ring {
+  position: absolute; inset: 0; border-radius: 50%;
+  background:
+    radial-gradient(closest-side, transparent 76%, rgba(0, 0, 0, 0) 77%),
+    conic-gradient(var(--c1) 0, var(--c2) calc(var(--p) * 3.6deg), rgba(10, 26, 56, .85) calc(var(--p) * 3.6deg));
+  -webkit-mask: radial-gradient(closest-side, transparent 72%, #000 74%);
+          mask: radial-gradient(closest-side, transparent 72%, #000 74%);
+  box-shadow: 0 0 0 .5cqw rgba(255, 255, 255, .8);
+}
+.rage-core {
+  position: absolute; inset: 15%; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 30%, #3a5f9e, #12284f 70%);
+  border: .5cqw solid rgba(255, 255, 255, .7);
+  color: #cfe9ff; line-height: 1.05;
+}
+.rage-core b { white-space: nowrap; font-size: 4.2cqw; font-weight: 900; letter-spacing: .04em; text-shadow: 0 .3cqw 0 rgba(0, 0, 0, .5); }
+.rage-core small { font-size: 2.3cqw; font-weight: 700; opacity: .85; }
+.rage-btn.ready { --c1: #ff7be0; --c2: #ff2e8a; animation: rage-pulse .7s ease-in-out infinite; }
+.rage-btn.ready .rage-core { background: radial-gradient(circle at 50% 30%, #ff8fd8, #d81b74 70%); color: #fff; }
+.rage-btn.ready .rage-core b { font-size: 4.3cqw; -webkit-text-stroke: .3cqw #6b0034; paint-order: stroke fill; }
+.rage-btn.ready::after {
+  content: ""; position: absolute; inset: -12%; border-radius: 50%;
+  border: .8cqw solid rgba(255, 120, 220, .7); animation: rage-wave 1s ease-out infinite; pointer-events: none;
+}
+.rage-btn.ready:active { transform: scale(.92); }
+.rage-btn.active { --c1: #ffffff; --c2: #ff4fc3; animation: rage-shake .12s linear infinite; }
+.rage-btn.active .rage-core { background: radial-gradient(circle at 50% 30%, #fff, #ff5ab8 60%, #a3005a); color: #fff; }
+.rage-btn.active .rage-core b { -webkit-text-stroke: .3cqw #6b0034; paint-order: stroke fill; }
+.rage-btn.spent { opacity: .5; filter: grayscale(.8) drop-shadow(0 1cqw 1.4cqw rgba(0, 10, 30, .5)); }
+@keyframes rage-pulse { 50% { transform: scale(1.08); } }
+@keyframes rage-wave { from { transform: scale(.85); opacity: 1; } to { transform: scale(1.3); opacity: 0; } }
+@keyframes rage-shake { 25% { transform: translate(.4cqw, -.3cqw); } 75% { transform: translate(-.4cqw, .3cqw); } }
+
+/* 狂暴開場橫幅 */
+.rage-banner {
+  position: absolute; z-index: 5; left: 0; right: 0; top: 24%;
+  height: 34cqw; pointer-events: none;
+  background: linear-gradient(90deg, rgba(120, 0, 70, 0), rgba(200, 20, 120, .88) 18%, rgba(255, 60, 170, .92) 50%, rgba(200, 20, 120, .88) 82%, rgba(120, 0, 70, 0));
+  border-top: .8cqw solid #ffe0f5; border-bottom: .8cqw solid #ffe0f5;
+  transform: skewY(-6deg);
+  animation: banner-in 1.9s cubic-bezier(.2, 1.2, .3, 1) both;
+  overflow: visible;
+}
+.rage-banner img {
+  position: absolute; left: -2cqw; bottom: -6cqw; height: 52cqw;
+  transform: skewY(6deg); filter: drop-shadow(0 0 2cqw rgba(255, 255, 255, .7));
+  animation: banner-pose 1.9s cubic-bezier(.2, 1.2, .3, 1) both;
+}
+.rage-banner .rb-text {
+  position: absolute; left: 40cqw; right: 2cqw; top: 3cqw;
+  transform: skewY(6deg);
+  font-size: 8cqw; font-weight: 900; line-height: 1.05; color: #fff; white-space: nowrap;
+  -webkit-text-stroke: 1.2cqw #5a0030; paint-order: stroke fill;
+  text-shadow: 0 1cqw 0 #5a0030, 0 0 4cqw rgba(255, 255, 255, .6);
+  animation: rb-shake .1s linear 10;
+}
+.rage-banner .rb-text small { display: block; font-size: 5cqw; color: #ffe14d; }
+.rage-banner .rb-sub {
+  position: absolute; left: 40cqw; right: 2cqw; bottom: 3.4cqw; transform: skewY(6deg);
+  font-size: 4.2cqw; font-weight: 900; color: #7cf7ff; white-space: nowrap; -webkit-text-stroke: .7cqw #001f33; paint-order: stroke fill; letter-spacing: .04em;
+}
+@keyframes banner-in {
+  0% { transform: skewY(-6deg) translateX(110%); }
+  14% { transform: skewY(-6deg) translateX(0); }
+  82% { transform: skewY(-6deg) translateX(0); opacity: 1; }
+  100% { transform: skewY(-6deg) translateX(-110%); opacity: 0; }
+}
+@keyframes banner-pose { 0%, 8% { transform: skewY(6deg) translateX(-40cqw); } 22% { transform: skewY(6deg) translateX(0); } }
+@keyframes rb-shake { 25% { translate: .6cqw -.4cqw; } 75% { translate: -.6cqw .4cqw; } }
+.raging .hud { background: linear-gradient(rgba(70, 0, 40, .8), rgba(70, 0, 40, .45) 70%, rgba(70, 0, 40, 0)); }
+.raging .controls { border-top-color: #ff5ab8; box-shadow: 0 -1cqw 4cqw rgba(255, 60, 170, .45); }
+
 /* ---------- 結算 ---------- */
 .result {
   position: relative; z-index: 1; flex: 1;

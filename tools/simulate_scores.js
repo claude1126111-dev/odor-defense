@@ -1,5 +1,6 @@
 /* 分數模擬：用遊戲本身的邏輯（js/entities.js、js/game.js）跑機器人玩家，估算各類玩家的分數分布。
  * 用法：node tools/simulate_scores.js [每種玩家局數，預設 300]
+ *       NORAGE=1 node tools/simulate_scores.js   關掉狂暴模式，比較加分幅度
  *
  * 玩家模型（以搖桿推桿模擬人手）：
  *  - reaction：多久重新選一次目標（秒）
@@ -22,13 +23,15 @@ for (const f of ['js/config.js', 'js/entities.js', 'js/game.js']) {
 }
 const OD = ctx.OD;
 const CFG = OD.CONFIG;
+if (process.env.NORAGE) CFG.stages.forEach((st) => { st.rageMax = 0; });
 
 const PROFILES = {
-  新手: { reaction: 0.45, gain: 2.2, jitter: 0.95, fireDist: 0.9, boxFocus: 0.4, lead: 0.0, idle: 0.25 },
-  一般: { reaction: 0.3, gain: 3.2, jitter: 0.7, fireDist: 0.8, boxFocus: 0.75, lead: 0.5, idle: 0.1 },
-  認真: { reaction: 0.22, gain: 4.2, jitter: 0.5, fireDist: 0.75, boxFocus: 0.9, lead: 0.8, idle: 0.04 },
-  高手: { reaction: 0.14, gain: 5.5, jitter: 0.32, fireDist: 0.7, boxFocus: 1.0, lead: 1.0, idle: 0 },
-  高手不打箱: { reaction: 0.14, gain: 5.5, jitter: 0.32, fireDist: 0.7, boxFocus: 0, lead: 1.0, idle: 0 },
+  // rageDelay：集氣滿了之後多久才按狂暴鍵（秒）
+  新手: { rageDelay: 2.5, reaction: 0.45, gain: 2.2, jitter: 0.95, fireDist: 0.9, boxFocus: 0.4, lead: 0.0, idle: 0.25 },
+  一般: { rageDelay: 1.2, reaction: 0.3, gain: 3.2, jitter: 0.7, fireDist: 0.8, boxFocus: 0.75, lead: 0.5, idle: 0.1 },
+  認真: { rageDelay: 0.6, reaction: 0.22, gain: 4.2, jitter: 0.5, fireDist: 0.75, boxFocus: 0.9, lead: 0.8, idle: 0.04 },
+  高手: { rageDelay: 0.3, reaction: 0.14, gain: 5.5, jitter: 0.32, fireDist: 0.7, boxFocus: 1.0, lead: 1.0, idle: 0 },
+  高手不打箱: { rageDelay: 0.3, reaction: 0.14, gain: 5.5, jitter: 0.32, fireDist: 0.7, boxFocus: 0, lead: 1.0, idle: 0 },
 };
 
 const W = 375, H = 532, HUD = 87;   // 375×667 手機的遊戲區
@@ -41,7 +44,7 @@ function play(stageIndex, P) {
   g.resize(W, H, HUD);
   let target = null, think = 0, aimErr = { x: 0, y: 0 }, idle = 0, held = false;
   const R = g.L.R;
-  let guard = 0;
+  let guard = 0, rageWait = 0;
   while (!g.reported && guard++ < 60 * 120) {
     think -= DT;
     if (think <= 0) {
@@ -65,10 +68,13 @@ function play(stageIndex, P) {
       held = Math.hypot(dx, dy) < R * P.fireDist + R * 0.3;
     }
     if (idle > 0) idle -= DT;
-    g.update(DT, { stick, held, pressed: false });
+    let rage = false;
+    if (g.canRage()) { rageWait += DT; rage = rageWait >= P.rageDelay; } else rageWait = 0;
+    g.update(DT, { stick, held, pressed: false, rage });
   }
   const r = g.result();
   r.spawned = g._spawned || 0;
+  r.rageUses = g.rage.uses;
   return r;
 }
 function clamp1(v) { return Math.max(-1, Math.min(1, v)); }
@@ -111,10 +117,12 @@ CFG.stages.forEach((st, si) => {
   for (const [name, P] of Object.entries(PROFILES)) {
     const scores = [], boxes = [], full = [], half = [], starHist = [0, 0, 0, 0];
     let boxScoreRuns = 0, threeWithBox = 0, spawned = 0;
+    const rageHist = {}, rageKills = [];
     for (let i = 0; i < N; i++) {
       const r = play(si, P);
       scores.push(r.score); boxes.push(r.boxes); full.push(r.full); half.push(r.half);
       starHist[r.stars]++; spawned += r.spawned;
+      rageHist[r.rageUses] = (rageHist[r.rageUses] || 0) + 1; rageKills.push(r.rageKills || 0);
       if (r.boxes > 0) boxScoreRuns++;
       if (r.stars === 3 && r.boxes > 0) threeWithBox++;
     }
@@ -123,6 +131,7 @@ CFG.stages.forEach((st, si) => {
     const pct = (n) => Math.round(n / N * 100) + '%';
     console.log(`${name.padEnd(3, '　')} 分數 p10 ${String(s.p10).padStart(5)}  中位 ${String(s.p50).padStart(5)}  p90 ${String(s.p90).padStart(5)} | ` +
       `完全 ${stats(full).p50}  半 ${stats(half).p50}  箱 ${stats(boxes).mean.toFixed ? (boxes.reduce((a, b) => a + b, 0) / N).toFixed(1) : ''} | ` +
+      `狂暴次數 ${Object.entries(rageHist).map(([k, v]) => k + '次' + pct(v)).join(' ')} 死光擊破 ${stats(rageKills).p50} | ` +
       `生成 ${Math.round(spawned / N)} | 0★ ${pct(starHist[0])} 1★ ${pct(starHist[1])} 2★ ${pct(starHist[2])} 3★ ${pct(starHist[3])}  （3★ 有打箱 ${threeWithBox}/${starHist[3]}）`);
   }
 });

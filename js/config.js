@@ -60,23 +60,40 @@
       shake: 0.2,            // 爆炸時畫面震動秒數
     },
 
+    // ---------- 集氣條與狂暴模式 ----------
+    rage: {
+      gainFull: 0.08,        // 完全除臭一隻 +8%
+      gainHalf: 0.03,        // 半除臭 +3%
+      gainBoxHit: 0.02,      // 噴到臭臭箱一下
+      gainBox: 0.12,         // 打爆臭臭箱
+      guaranteeBy: 0.55,     // 第一次：關卡時間過 55% 時一定集滿（沒打到也會慢慢補）
+      autoLeft: 1,           // 第一次一直沒按：剩 duration + 1 秒時自動開啟，確保每關至少一次
+      duration: 4.5,         // 狂暴持續秒數
+      beamWidth: 0.2,        // 破壞死光寬度（×W）
+      tick: 0.08,            // 死光判定間隔（秒）
+      scoreMul: 1.5,         // 死光清掉的鞋分數 ×1.5
+      spawnMul: 0.6,         // 狂暴中生鞋間隔 ×0.6
+      extraOnField: 3,       // 狂暴中場上鞋數上限 +3
+      volley: 3,             // 開啟瞬間額外拋出的鞋數
+    },
+
     // ---------- 關卡 ----------
     // stars：1★ / 2★ / 3★ 門檻（由 tools/simulate_scores.js 校正）
     stages: [
       {
         id: 1, name: '1-1 晾衣頂樓', time: 30, interval: 1.2, maxOnField: 4, speedMul: 0.85,
-        shoeTypes: [1, 2, 7, 8, 9], doubleChance: 0, boxes: [1, 2],
-        stars: [1200, 3000, 3700], theme: 'day',
+        shoeTypes: [1, 2, 7, 8, 9], doubleChance: 0, boxes: [1, 2], rageMax: 1,
+        stars: [3000, 5000, 7000], theme: 'day',
       },
       {
         id: 2, name: '1-2 傍晚頂樓', time: 40, interval: 0.9, maxOnField: 6, speedMul: 1.0,
-        shoeTypes: [1, 2, 3, 4, 5, 6, 7, 8], doubleChance: 0, boxes: [1, 2],
-        stars: [2800, 6000, 8000], theme: 'dusk',
+        shoeTypes: [1, 2, 3, 4, 5, 6, 7, 8], doubleChance: 0, boxes: [1, 2], rageMax: 1,
+        stars: [4000, 9000, 12000], theme: 'dusk',
       },
       {
         id: 3, name: '1-3 夜晚決戰', time: 45, interval: 0.65, maxOnField: 8, speedMul: 1.2,
-        shoeTypes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], doubleChance: 0.25, boxes: [1, 3],
-        stars: [3500, 6500, 9500], theme: 'night',
+        shoeTypes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], doubleChance: 0.25, boxes: [1, 3], rageMax: 2,
+        stars: [6000, 12000, 18000], theme: 'night',
       },
     ],
     passStars: 2,            // 2 星過關

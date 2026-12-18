@@ -10,6 +10,7 @@
     { pose: 'pose_spray', text: '按<b>右邊的噴霧鍵</b>發射除臭噴霧！' },
     { pose: 'pose_thumbsup', text: '每隻鞋<b>噴 2 下</b>就除臭成功，拿全部分數！只噴到 1 下只拿一半喔～' },
     { pose: 'pose_finger', text: '鞋子會從<b>左右兩邊</b>拋上天，每種鞋飛的高度和速度都不一樣！' },
+    { pose: 'pose_spray', text: '除臭會累積中間的<b>集氣條</b>，集滿就按<b>狂暴鍵</b>！筱萱姐姐會發射<b>破壞死光</b>，一次穿透好幾隻鞋、分數加倍！' },
     { pose: 'pose_cheer', text: '看到<b>超級臭臭箱</b>就連噴 5 下，炸出一大堆鞋子賺爆分數！每關 30～45 秒，拿到 <b>2 顆星</b>才能過關，出擊吧！' },
   ];
   const RESULT_LINES = {
@@ -177,6 +178,7 @@
     ui.game = new OD.Game(i, {
       sfx: (n, a) => A.play(n, a),
       onEnd: (r) => showResult(r),
+      rage: (on) => onRage(on),
     });
     layout();
     lastT = performance.now();
@@ -188,8 +190,11 @@
   function stopGame() {
     cancelAnimationFrame(raf);
     raf = 0;
+    if (ui.game && ui.game.rage.active) A.rage(false);
     ui.game = null;
     OD.input.reset();
+    $('scrGame').classList.remove('raging');
+    $('rageBanner').classList.add('hidden');
   }
 
   function loop(t) {
@@ -201,7 +206,7 @@
     if (!ui.paused) {
       const inp = OD.input;
       const stick = inp.read();
-      g.update(dt, { stick, held: inp.fireHeld, pressed: inp.consumePress() });
+      g.update(dt, { stick, held: inp.fireHeld, pressed: inp.consumePress(), rage: inp.consumeRage() });
     }
     if (ui.game) {
       g.render(ctx);
@@ -209,7 +214,31 @@
     }
   }
 
+  let bannerT = 0;
+  function onRage(on) {
+    A.rage(on);
+    $('scrGame').classList.toggle('raging', on);
+    if (!on) return;
+    const b = $('rageBanner');
+    b.classList.add('hidden'); void b.offsetWidth; b.classList.remove('hidden');
+    clearTimeout(bannerT);
+    bannerT = setTimeout(() => b.classList.add('hidden'), 1900);
+  }
+  function updateRageBtn(g) {
+    const r = g.rage, btn = $('rageBtn');
+    const pct = Math.round(r.meter * 100);
+    const state = r.active ? 'active' : r.uses >= r.max ? 'spent' : r.meter >= 1 ? 'ready' : 'fill';
+    if (hudShown.ragePct !== pct) { hudShown.ragePct = pct; btn.style.setProperty('--p', pct); }
+    if (hudShown.rageState !== state) {
+      hudShown.rageState = state;
+      btn.className = 'rage-btn ' + state;
+      $('rageLabel').textContent = { fill: '集氣', ready: '狂暴！', active: '死光', spent: '用完' }[state];
+    }
+    const left = r.max - r.uses;
+    if (hudShown.rageLeft !== left) { hudShown.rageLeft = left; $('rageUses').textContent = r.max > 1 ? `剩 ${left} 次` : ''; }
+  }
   function updateHud(g) {
+    updateRageBtn(g);
     const sec = Math.ceil(g.timeLeft);
     if (hudShown.sec !== sec) {
       hudShown.sec = sec;
@@ -267,6 +296,7 @@
     $('stHalf').textContent = r.half;
     $('stBox').textContent = r.boxes;
     $('stCombo').textContent = r.maxCombo;
+    $('stRage').textContent = r.rageKills || 0;
     const tier = r.stars >= 3 ? 3 : r.passed ? 2 : 0;
     $('resPose').src = OD.assetUrl(tier === 3 ? 'pose_cheer' : tier === 2 ? 'pose_thumbsup' : 'pose_finger');
     $('resLine').textContent = OD.util.pick(RESULT_LINES[tier]);
@@ -362,6 +392,18 @@
   }
 
   OD.ui = ui;
-  OD.debug = { startGame, showResult, openTutorial, openMenu };
+  // 測試用：不靠 requestAnimationFrame，手動推進 n 幀（背景分頁也能測）
+  function step(n, inp) {
+    const g = ui.game;
+    if (!g) return;
+    for (let i = 0; i < (n || 1); i++) {
+      const k = OD.input;
+      g.update(1 / 60, Object.assign({ stick: { x: 0, y: 0 }, held: false, pressed: false, rage: k.consumeRage() }, inp || {}));
+      if (!ui.game) return;
+    }
+    g.render(ctx);
+    updateHud(g);
+  }
+  OD.debug = { startGame, showResult, openTutorial, openMenu, step };
   boot();
 })(window.OD);
