@@ -2,88 +2,88 @@
   "generated_by": "tools/prep_assets.py",
   "images": {
     "pose_wave": {
-      "file": "pose_wave.png",
-      "w": 672,
-      "h": 700,
-      "source": "character_poses.png",
+      "file": "pose_wave.webp",
+      "w": 803,
+      "h": 812,
+      "source": "character_poses_hd.png",
       "src_bbox": [
-        25,
-        22,
-        361,
-        372
+        21,
+        14,
+        480,
+        478
       ],
-      "method": "flood-fill",
-      "upscale": 2
+      "method": "existing-alpha",
+      "upscale": 1.75
     },
     "pose_point": {
-      "file": "pose_point.png",
-      "w": 600,
-      "h": 698,
-      "source": "character_poses.png",
+      "file": "pose_point.webp",
+      "w": 740,
+      "h": 812,
+      "source": "character_poses_hd.png",
       "src_bbox": [
-        475,
-        23,
-        775,
-        372
+        561,
+        15,
+        984,
+        479
       ],
-      "method": "flood-fill",
-      "upscale": 2
+      "method": "existing-alpha",
+      "upscale": 1.75
     },
     "pose_spray": {
-      "file": "pose_spray.png",
-      "w": 704,
-      "h": 700,
-      "source": "character_poses.png",
+      "file": "pose_spray.webp",
+      "w": 816,
+      "h": 791,
+      "source": "character_poses_hd.png",
       "src_bbox": [
-        80,
-        406,
-        432,
-        756
+        92,
+        498,
+        558,
+        950
       ],
-      "method": "flood-fill",
-      "upscale": 2
+      "method": "existing-alpha",
+      "upscale": 1.75
     },
     "pose_thumbsup": {
-      "file": "pose_thumbsup.png",
-      "w": 572,
-      "h": 700,
-      "source": "character_poses.png",
+      "file": "pose_thumbsup.webp",
+      "w": 691,
+      "h": 794,
+      "source": "character_poses_hd.png",
       "src_bbox": [
-        506,
-        406,
-        792,
-        756
+        628,
+        496,
+        1023,
+        950
       ],
-      "method": "flood-fill",
-      "upscale": 2
+      "method": "existing-alpha",
+      "upscale": 1.75
     },
     "pose_finger": {
-      "file": "pose_finger.png",
-      "w": 582,
-      "h": 722,
-      "source": "character_poses.png",
+      "file": "pose_finger.webp",
+      "w": 690,
+      "h": 831,
+      "source": "character_poses_hd.png",
       "src_bbox": [
-        74,
-        791,
-        365,
-        1152
+        76,
+        961,
+        470,
+        1436
       ],
-      "method": "flood-fill",
-      "upscale": 2
+      "method": "existing-alpha",
+      "upscale": 1.75
     },
     "pose_cheer": {
-      "file": "pose_cheer.png",
-      "w": 642,
-      "h": 702,
-      "source": "character_poses.png",
+      "file": "pose_cheer.webp",
+      "w": 770,
+      "h": 828,
+      "source": "character_poses_hd.png",
       "src_bbox": [
-        481,
-        801,
-        802,
-        1152
+        581,
+        964,
+        1021,
+        1437
       ],
-      "method": "flood-fill",
-      "upscale": 2
+      "method": "existing-alpha",
+      "upscale": 1.75
     },
     "character_full": {
       "file": "character_full.png",

@@ -27,7 +27,8 @@ OUT = os.path.join(SRC, "processed")
 ALPHA_SOLID = 40       # 判斷「有東西」的 alpha 門檻（連通區塊用）
 ALPHA_NOISE = 10       # 低於這個值的 alpha 視為雜訊歸零
 PAD = 4                # 裁切時四周留白
-POSE_SCALE = 2         # 角色姿勢放大倍率
+POSE_SCALE = 1.75      # 角色姿勢放大倍率
+POSE_SHEETS = ("character_poses_hd.png", "character_poses.png")
 OPEN_SHOES = {"rainboot": 8}   # 臭氣線黏在鞋子上、需要額外切斷的鞋（值 = opening 半徑 px）
 
 EIGHT = np.ones((3, 3), dtype=bool)
@@ -45,7 +46,7 @@ def upscale(arr, k):
     """原圖解析度不足（每個姿勢只有約 300px 寬）：Lanczos 放大後做輕微銳化，
     讓手機高解析螢幕上不會糊成一片。只處理 RGB，alpha 只放大不銳化。"""
     im = Image.fromarray(arr, "RGBA")
-    big = im.resize((im.width * k, im.height * k), Image.LANCZOS)
+    big = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
     rgb = big.convert("RGB").filter(ImageFilter.UnsharpMask(radius=1.8, percent=90, threshold=2))
     rgb = rgb.filter(ImageFilter.UnsharpMask(radius=0.8, percent=50, threshold=1))
     out = np.array(rgb.convert("RGBA"))
@@ -138,7 +139,11 @@ def trim(arr, pad=PAD):
 
 def save(arr, name, source, bbox, **extra):
     path = os.path.join(OUT, name)
-    Image.fromarray(arr, "RGBA").save(path, optimize=True)
+    if name.endswith(".webp"):
+        # 大張的角色圖用 WebP（含透明），檔案小很多、手機讀取快
+        Image.fromarray(arr, "RGBA").save(path, quality=90, method=6)
+    else:
+        Image.fromarray(arr, "RGBA").save(path, optimize=True)
     h, w = arr.shape[:2]
     info = {"file": name, "w": w, "h": h, "source": source,
             "src_bbox": list(bbox)}
@@ -160,42 +165,49 @@ def get_source(name):
 
 # ---------------------------------------------------------------- 各素材
 def do_character_poses():
-    arr, method = get_source("character_poses.png")
+    # 有高解析版（character_poses_hd.png，已去背）就用它，否則用原本黑底的版本
+    src = POSE_SHEETS[0] if os.path.exists(os.path.join(SRC, POSE_SHEETS[0])) else POSE_SHEETS[1]
+    arr, method = get_source(src)
+    # 有些匯出的去背圖不透明處 alpha 只有 253，補成完全不透明
+    a = arr[:, :, 3].astype(np.int32)
+    arr[:, :, 3] = np.where(a >= 240, 255, a).astype(np.uint8)
     h, w = arr.shape[:2]
     rows, cols = 3, 2
     names = ["pose_wave", "pose_point", "pose_spray",
              "pose_thumbsup", "pose_finger", "pose_cheer"]
-    ch, cw = h // rows, w // cols
-    for r in range(rows):
-        for c in range(cols):
-            y0, x0 = r * ch, c * cw
-            cell = arr[y0:y0 + ch, x0:x0 + cw].copy()
-            # 被身體圍住、沒跟邊緣連通的黑底（例如手叉腰時手臂和身體之間）：
-            # 只移除「幾乎純黑、面積夠大」的封閉區塊，避免挖掉深色衣服或頭髮
-            rgb = cell[:, :, :3].astype(np.int32)
-            near_black = np.sqrt((rgb ** 2).sum(axis=2)) < 12
-            hl, hn = ndimage.label(near_black & (cell[:, :, 3] > 0), structure=EIGHT)
-            if hn:
-                hareas = ndimage.sum(np.ones_like(hl), hl, np.arange(1, hn + 1))
-                holes = np.isin(hl, np.arange(1, hn + 1)[hareas >= 300])
-                if holes.any():
-                    a = cell[:, :, 3].astype(float) / 255
-                    a[holes] = 0
-                    ring = ndimage.binary_dilation(holes, structure=EIGHT) & ~holes
-                    a[ring] *= 0.5
-                    cell[:, :, 3] = (a * 255).astype(np.uint8)
-            # 去掉格子裡很小的雜點（保留閃光、鞋子等配件）
-            lab, comps = components(cell)
-            keep = np.zeros(lab.shape, bool)
-            for cp in comps:
-                if cp["area"] >= 25:
-                    keep |= lab == cp["label"]
-            cell = keep_mask(cell, keep, grow=2)
-            cell, bb = trim(cell)
-            bb = (bb[0] + x0, bb[1] + y0, bb[2] + x0, bb[3] + y0)
-            cell = upscale(cell, POSE_SCALE)
-            save(cell, names[r * cols + c] + ".png", "character_poses.png", bb,
-                 method=method, upscale=POSE_SCALE)
+    ch, cw = h / rows, w / cols
+
+    if method == "flood-fill":
+        # 被身體圍住、沒跟邊緣連通的黑底（例如手叉腰時手臂和身體之間）：
+        # 只移除「幾乎純黑、面積夠大」的封閉區塊，避免挖掉深色衣服或頭髮
+        rgb = arr[:, :, :3].astype(np.int32)
+        near_black = np.sqrt((rgb ** 2).sum(axis=2)) < 12
+        hl, hn = ndimage.label(near_black & (arr[:, :, 3] > 0), structure=EIGHT)
+        if hn:
+            hareas = ndimage.sum(np.ones_like(hl), hl, np.arange(1, hn + 1))
+            holes = np.isin(hl, np.arange(1, hn + 1)[hareas >= 300])
+            if holes.any():
+                af = arr[:, :, 3].astype(float) / 255
+                af[holes] = 0
+                ring = ndimage.binary_dilation(holes, structure=EIGHT) & ~holes
+                af[ring] *= 0.5
+                arr[:, :, 3] = (af * 255).astype(np.uint8)
+
+    # 以「整張圖的連通區塊」依重心分到 3×2 格子：噴霧、閃光超出格線也不會被切斷
+    lab, comps = components(arr)
+    masks = [np.zeros(lab.shape, bool) for _ in range(rows * cols)]
+    for cp in comps:
+        if cp["area"] < 25:
+            continue
+        m = lab == cp["label"]
+        ys, xs = np.nonzero(m)
+        r = min(rows - 1, int(ys.mean() // ch)); c = min(cols - 1, int(xs.mean() // cw))
+        masks[r * cols + c] |= m
+    for i, name in enumerate(names):
+        cell = keep_mask(arr, masks[i], grow=2)
+        cell, bb = trim(cell)
+        cell = upscale(cell, POSE_SCALE)
+        save(cell, name + ".webp", src, bb, method=method, upscale=POSE_SCALE)
 
 
 def do_shoes():
