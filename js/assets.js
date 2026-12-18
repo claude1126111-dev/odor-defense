@@ -1,6 +1,7 @@
 /* 預載素材＋讀取進度條。清單對應 assets/processed/manifest.json。 */
 (function (OD) {
   const BASE = 'assets/processed/';
+  const VER = '?v=20261218b';
   const LIST = {
     bg_rooftop: 'bg_rooftop.jpg',
     character_full: 'character_full.png',
@@ -24,7 +25,7 @@
   OD.HAND_NOZZLE = { left: [0.652, 0.061], right: [0.343, 0.061] };
 
   OD.images = {};
-  OD.assetUrl = (key) => BASE + LIST[key];
+  OD.assetUrl = (key) => BASE + LIST[key] + VER;
 
   OD.loadAssets = function (onProgress) {
     const keys = Object.keys(LIST);
@@ -37,7 +38,7 @@
         if (onProgress) onProgress(done / keys.length);
         resolve();
       };
-      img.src = BASE + LIST[k];
+      img.src = BASE + LIST[k] + VER;
       OD.images[k] = img;
     })));
   };

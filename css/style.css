@@ -591,7 +591,8 @@ img { -webkit-user-drag: none; user-select: none; }
 /* 名牌依角色身高定位（角色高 = min(60cqh, 124cqw)，腳底在 88cqh），放在大腿旁 */
 .name-tag { left: 3cqw; top: calc(88cqh - min(60cqh, 124cqw) * .467); }
 /* 解鎖關卡選擇後：名牌縮小，並且不能低於關卡卡片上緣 */
-#scrMenu.has-stages .name-tag {
+#scrMenu.has-stages .name-tag,
+#scrMenu:has(#stageSelect:not(.hidden)) .name-tag {
   top: min(calc(88cqh - min(60cqh, 124cqw) * .467), calc(100cqh - 77cqw - var(--sab)));
   left: 2.5cqw; font-size: 3.9cqw; padding: .9cqw 2.6cqw;
 }
