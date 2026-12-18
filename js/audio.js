@@ -4,6 +4,7 @@
 (function (OD) {
   let ctx = null, master = null, sfxBus = null, musicBus = null, noiseBuf = null;
   let sfxOn = true, musicOn = true;
+  const SFX_VOL = 1.25;     // 音效總音量（配合 master 1.0，約為原本 1.5 倍）
   const last = {};
 
   // ------------------------------------------------------------ 基礎
@@ -12,11 +13,13 @@
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     ctx = new AC();
-    master = ctx.createGain(); master.gain.value = 0.8;
+    master = ctx.createGain(); master.gain.value = 1.0;
     const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -14; comp.ratio.value = 4;
+    // 整體音量拉高後靠壓縮器擋住爆炸等大聲瞬間，避免破音
+    comp.threshold.value = -12; comp.knee.value = 6; comp.ratio.value = 8;
+    comp.attack.value = 0.003; comp.release.value = 0.2;
     master.connect(comp).connect(ctx.destination);
-    sfxBus = ctx.createGain(); sfxBus.gain.value = sfxOn ? 1 : 0; sfxBus.connect(master);
+    sfxBus = ctx.createGain(); sfxBus.gain.value = sfxOn ? SFX_VOL : 0; sfxBus.connect(master);
     musicBus = ctx.createGain(); musicBus.gain.value = 0; musicBus.connect(master);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
@@ -171,7 +174,7 @@
   };
   const TRACKS = {
     menu: {
-      bpm: 108, vol: 0.5,
+      bpm: 108, vol: 0.62,
       chords: ['G', 'Em', 'C', 'D', 'G', 'Em', 'C', 'D'],
       melody: [
         'B4 - D5 - G5 - F#5 -', 'E5 ~ ~ ~ B4 ~ ~ -', 'C5 - E5 - G5 - E5 -', 'F#5 ~ ~ ~ A5 ~ ~ -',
@@ -182,7 +185,7 @@
       bass: 'x.......x...x...', arp: 'x.x.x.x.x.x.x.x.', arpVol: 0.035,
     },
     day: {
-      bpm: 132, vol: 0.42,
+      bpm: 132, vol: 0.52,
       chords: ['C', 'Am', 'F', 'G', 'C', 'Am', 'F', 'G'],
       melody: [
         'E5 - G5 E5 C5 - D5 E5', 'C5 - A4 - E5 - C5 -', 'F5 - A5 F5 C5 - D5 F5', 'D5 - B4 - G4 A4 B4 D5',
@@ -193,7 +196,7 @@
       bass: 'x.x.x.x.x.x.x.x.', arp: '................', arpVol: 0,
     },
     dusk: {
-      bpm: 126, vol: 0.42,
+      bpm: 126, vol: 0.52,
       chords: ['F', 'G', 'Em', 'Am', 'Dm', 'G', 'Cn', 'Cn'],
       melody: [
         'A5 ~ ~ G5 F5 ~ C5 -', 'D5 ~ ~ E5 F5 ~ G5 -', 'E5 ~ ~ D5 B4 ~ G4 -', 'A4 - C5 - E5 ~ ~ -',
@@ -204,7 +207,7 @@
       bass: 'x..x..x.x..x..x.', arp: '..x...x...x...x.', arpVol: 0.03,
     },
     night: {
-      bpm: 148, vol: 0.42,
+      bpm: 148, vol: 0.52,
       chords: ['Dm', 'Bb', 'Cn', 'A', 'Dm', 'Bb', 'Gm', 'A'],
       melody: [
         'D5 - F5 A5 - F5 D5 -', 'D5 - F5 Bb5 - A5 F5 -', 'E5 - G5 C6 - G5 E5 -', 'C#5 - E5 A5 - G5 E5 C#5',
@@ -311,7 +314,7 @@
 
   OD.audio = {
     init,
-    setEnabled(on) { sfxOn = !!on; if (sfxBus) sfxBus.gain.value = sfxOn ? 1 : 0; },
+    setEnabled(on) { sfxOn = !!on; if (sfxBus) sfxBus.gain.value = sfxOn ? SFX_VOL : 0; },
     setMusic(on) { musicOn = !!on; Music.applyGain(0.3); },
     play(name, arg) {
       if (!running() || !SFX[name]) return;
