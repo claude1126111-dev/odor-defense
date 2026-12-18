@@ -54,7 +54,8 @@
     $('heroLine').textContent = OD.util.pick(HERO_LINES);
 
     const sel = $('stageSelect');
-    // 三關都解鎖之後才出現關卡選擇
+    // 三關都解鎖之後才出現關卡選擇（名牌要跟著往上移，避免被卡片擋住）
+    $('scrMenu').classList.toggle('has-stages', unlocked >= CFG.stages.length);
     if (unlocked >= CFG.stages.length) {
       sel.classList.remove('hidden');
       sel.innerHTML = '';
