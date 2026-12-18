@@ -1,7 +1,7 @@
 /* 預載素材＋讀取進度條。清單對應 assets/processed/manifest.json。 */
 (function (OD) {
   const BASE = 'assets/processed/';
-  const VER = '?v=20261218b';
+  const VER = '?v=20261218c';
   const LIST = {
     bg_rooftop: 'bg_rooftop.jpg',
     character_full: 'character_full.png',

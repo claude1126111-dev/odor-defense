@@ -486,11 +486,66 @@
       }
     }
 
+    // 靶心下面有沒有可以噴的目標（用來切換鎖定顏色）
+    aimTarget() {
+      const a = this.aim, R = this.L.R;
+      for (const s of this.shoes) if (s.state === 'fly' && s.overlaps(a.x, a.y, R)) return true;
+      for (const b of this.boxes) if (!b.dead && b.overlaps(a.x, a.y, R)) return true;
+      return false;
+    }
     drawAim(ctx) {
-      const L = this.L, a = this.aim, s = L.aimDraw;
-      ctx.globalAlpha = CFG.aim.opacity;
-      ctx.drawImage(OD.images.ui_crosshair, a.x - s / 2, a.y - s / 2, s, s);
+      const L = this.L, a = this.aim, s = L.aimDraw, R = L.R, A = CFG.aim;
+      const lock = this.aimTarget();
+      const t = this.elapsed || 0;
+      this._lockT = Math.max(0, Math.min(1, (this._lockT || 0) + (lock ? 0.25 : -0.12)));
+      const k = this._lockT;
+      const img = (OD.sprites && OD.sprites.aim) || OD.images.ui_crosshair;
+      const pad = img === OD.images.ui_crosshair ? 0 : s * 0.04 * 2;
+      const scale = 1 - 0.08 * k;                   // 鎖定時微微收縮
+      const sz = (s + pad) * scale;
+
+      ctx.save();
+      ctx.translate(a.x, a.y);
+      // 背景暗圈：讓靶心在白雲或亮天空上也有對比
+      const g = ctx.createRadialGradient(0, 0, R * 0.2, 0, 0, s * 0.55);
+      g.addColorStop(0, 'rgba(6, 22, 50, 0)');
+      g.addColorStop(0.55, 'rgba(6, 22, 50, 0.16)');
+      g.addColorStop(1, 'rgba(6, 22, 50, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(0, 0, s * 0.55, 0, Math.PI * 2); ctx.fill();
+
+      // 鎖定時圖示變淡，讓底下的鞋子看得到；粗線圈照樣清楚
+      ctx.globalAlpha = A.opacity * (1 - 0.45 * k);
+      ctx.drawImage(img, -sz / 2, -sz / 2, sz, sz);
       ctx.globalAlpha = 1;
+
+      // 命中範圍圈：深色底線＋亮色線，鎖定時變橘紅並轉動
+      const col = k > 0.5 ? '#ff6a2a' : '#4ff0ff';
+      const rr = R * (1 + 0.06 * Math.sin(t * 6) * (1 - k));
+      ctx.lineCap = 'round';
+      ctx.rotate(t * (0.6 + 2.4 * k));
+      for (const [w, c] of [[L.W * 0.016, 'rgba(6, 22, 50, 0.75)'], [L.W * 0.008, col]]) {
+        ctx.lineWidth = w; ctx.strokeStyle = c;
+        for (let i = 0; i < 4; i++) {
+          const st = i * Math.PI / 2 + 0.22;
+          ctx.beginPath(); ctx.arc(0, 0, rr, st, st + Math.PI / 2 - 0.44); ctx.stroke();
+        }
+      }
+      ctx.rotate(-t * (0.6 + 2.4 * k));
+      // 十字與中心點
+      const cl = R * 0.32, gap = R * 0.12;
+      for (const [w, c] of [[L.W * 0.014, 'rgba(6, 22, 50, 0.8)'], [L.W * 0.0065, '#ffffff']]) {
+        ctx.lineWidth = w; ctx.strokeStyle = c;
+        ctx.beginPath();
+        ctx.moveTo(-gap - cl, 0); ctx.lineTo(-gap, 0); ctx.moveTo(gap, 0); ctx.lineTo(gap + cl, 0);
+        ctx.moveTo(0, -gap - cl); ctx.lineTo(0, -gap); ctx.moveTo(0, gap); ctx.lineTo(0, gap + cl);
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(6, 22, 50, 0.8)';
+      ctx.beginPath(); ctx.arc(0, 0, L.W * 0.011, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = k > 0.5 ? '#ff6a2a' : '#ffffff';
+      ctx.beginPath(); ctx.arc(0, 0, L.W * 0.0065, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
     }
 
     drawReady(ctx) {

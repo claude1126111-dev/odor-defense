@@ -51,8 +51,26 @@
     x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
     return c;
   }
+  // 靶心：外圍加一圈深藍描邊，原圖再疊上去，在亮天空上也看得清楚
+  function outlinedAim(img) {
+    const pad = Math.round(img.naturalWidth * 0.04);
+    const c = makeCanvas(img.naturalWidth + pad * 2, img.naturalHeight + pad * 2), x = c.getContext('2d');
+    const dark = makeCanvas(img.naturalWidth, img.naturalHeight), dx = dark.getContext('2d');
+    dx.drawImage(img, 0, 0);
+    dx.globalCompositeOperation = 'source-in';
+    dx.fillStyle = '#0a2148'; dx.fillRect(0, 0, dark.width, dark.height);
+    const k = pad * 0.55;
+    for (let i = 0; i < 16; i++) {
+      const t = (i / 16) * Math.PI * 2;
+      x.drawImage(dark, pad + Math.cos(t) * k, pad + Math.sin(t) * k);
+    }
+    x.drawImage(img, pad, pad);
+    x.drawImage(img, pad, pad);   // 疊兩次讓淡色線條更實
+    return c;
+  }
   OD.buildSprites = function () {
     if (!HAS_DOM) return;
+    if (OD.images.ui_crosshair && OD.images.ui_crosshair.naturalWidth) sprites.aim = outlinedAim(OD.images.ui_crosshair);
     sprites.stink = puff(105, 160, 40);
     sprites.smoke = puff(95, 140, 45);
     sprites.white = puff(255, 255, 255);
