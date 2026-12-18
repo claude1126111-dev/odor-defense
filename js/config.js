@@ -71,12 +71,12 @@
       {
         id: 2, name: '1-2 傍晚頂樓', time: 40, interval: 0.9, maxOnField: 6, speedMul: 1.0,
         shoeTypes: [1, 2, 3, 4, 5, 6, 7, 8], doubleChance: 0, boxes: [1, 2],
-        stars: [2000, 4600, 6100], theme: 'dusk',
+        stars: [2800, 6000, 8000], theme: 'dusk',
       },
       {
         id: 3, name: '1-3 夜晚決戰', time: 45, interval: 0.65, maxOnField: 8, speedMul: 1.2,
         shoeTypes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], doubleChance: 0.25, boxes: [1, 3],
-        stars: [2300, 4000, 5400], theme: 'night',
+        stars: [3500, 6500, 9500], theme: 'night',
       },
     ],
     passStars: 2,            // 2 星過關
