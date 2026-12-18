@@ -340,7 +340,7 @@ img { -webkit-user-drag: none; user-select: none; }
 }
 .panel h2 { font-size: 7cqw; font-weight: 900; margin-bottom: 1cqw; }
 
-/* ---------- 集氣條／狂暴鍵（兩罐噴霧中間） ---------- */
+/* ---------- 怒氣條／狂暴鍵（兩罐噴霧中間） ---------- */
 .rage-btn {
   --p: 0; --c1: #7cf7ff; --c2: #2f8fff;
   position: absolute; z-index: 4; left: 50%; bottom: calc(44cqw + var(--sab) - 9cqw);
@@ -384,8 +384,8 @@ img { -webkit-user-drag: none; user-select: none; }
 
 /* 狂暴開場橫幅 */
 .rage-banner {
-  position: absolute; z-index: 5; left: 0; right: 0; top: 24%;
-  height: 34cqw; pointer-events: none;
+  position: absolute; z-index: 5; left: 0; right: 0; top: calc(var(--sat) + 25cqw);
+  height: 27cqw; pointer-events: none;
   background: linear-gradient(90deg, rgba(120, 0, 70, 0), rgba(200, 20, 120, .88) 18%, rgba(255, 60, 170, .92) 50%, rgba(200, 20, 120, .88) 82%, rgba(120, 0, 70, 0));
   border-top: .8cqw solid #ffe0f5; border-bottom: .8cqw solid #ffe0f5;
   transform: skewY(-6deg);
@@ -393,22 +393,22 @@ img { -webkit-user-drag: none; user-select: none; }
   overflow: visible;
 }
 .rage-banner img {
-  position: absolute; left: -2cqw; bottom: -6cqw; height: 52cqw;
+  position: absolute; left: 1cqw; bottom: -3cqw; height: 33cqw;
   transform: skewY(6deg); filter: drop-shadow(0 0 2cqw rgba(255, 255, 255, .7));
   animation: banner-pose 1.9s cubic-bezier(.2, 1.2, .3, 1) both;
 }
 .rage-banner .rb-text {
-  position: absolute; left: 40cqw; right: 2cqw; top: 3cqw;
+  position: absolute; left: 36cqw; right: 2cqw; top: 2.2cqw;
   transform: skewY(6deg);
-  font-size: 8cqw; font-weight: 900; line-height: 1.05; color: #fff; white-space: nowrap;
+  font-size: 7.4cqw; font-weight: 900; line-height: 1.05; color: #fff; white-space: nowrap;
   -webkit-text-stroke: 1.2cqw #5a0030; paint-order: stroke fill;
   text-shadow: 0 1cqw 0 #5a0030, 0 0 4cqw rgba(255, 255, 255, .6);
   animation: rb-shake .1s linear 10;
 }
-.rage-banner .rb-text small { display: block; font-size: 5cqw; color: #ffe14d; }
+.rage-banner .rb-text small { display: block; font-size: 4.4cqw; color: #ffe14d; }
 .rage-banner .rb-sub {
-  position: absolute; left: 40cqw; right: 2cqw; bottom: 3.4cqw; transform: skewY(6deg);
-  font-size: 4.2cqw; font-weight: 900; color: #7cf7ff; white-space: nowrap; -webkit-text-stroke: .7cqw #001f33; paint-order: stroke fill; letter-spacing: .04em;
+  position: absolute; left: 36cqw; right: 2cqw; bottom: 2.6cqw; transform: skewY(6deg);
+  font-size: 3.9cqw; font-weight: 900; color: #7cf7ff; white-space: nowrap; -webkit-text-stroke: .7cqw #001f33; paint-order: stroke fill; letter-spacing: .04em;
 }
 @keyframes banner-in {
   0% { transform: skewY(-6deg) translateX(110%); }

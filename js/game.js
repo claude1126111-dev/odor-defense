@@ -27,7 +27,7 @@
       this.ended = false; this.endT = 0; this.reported = false;
       this.score = 0;
       this.stats = { full: 0, half: 0, boxes: 0, maxCombo: 0, rageKills: 0, rageUses: 0 };
-      this.rage = { meter: 0, uses: 0, max: this.stage.rageMax === undefined ? 1 : this.stage.rageMax, active: false, t: 0, tick: 0, ready: false };
+      this.rage = { meter: 0, uses: 0, max: this.stage.rageMax === undefined ? Infinity : this.stage.rageMax, active: false, t: 0, tick: 0, ready: false };
       this.flashT = 0;
       this.combo = 0;
       this.shoes = []; this.boxes = []; this.texts = [];
@@ -292,7 +292,7 @@
       }
     }
 
-    // ------------------------------------------------------------ 集氣條與狂暴模式
+    // ------------------------------------------------------------ 怒氣條與狂暴模式
     addRage(v) {
       const r = this.rage;
       if (r.active || r.uses >= r.max || this.ended) return;
@@ -304,7 +304,7 @@
       if (r.meter >= 1 && !r.ready && !r.active && r.uses < r.max) {
         r.ready = true;
         const L = this.L;
-        this.addText(new OD.FloatingText('event', '集氣完成！按狂暴鍵！', L.W / 2, this.eventY(),
+        this.addText(new OD.FloatingText('event', '怒氣爆表！按狂暴鍵！', L.W / 2, this.eventY(),
           { size: Math.round(L.W * 0.072), fill: '#ffb3f0', stroke: '#3a0030', life: 1.5 }));
         this.sfx('rageReady');
       }
@@ -316,7 +316,7 @@
     handleRage(dt, inp) {
       const r = this.rage, C = CFG.rage;
       if (!r.active) {
-        // 保底：第一次之前，集氣條至少跟著時間長，關卡過 55% 時一定滿
+        // 保底：第一次之前，怒氣條至少跟著時間長，關卡過 60% 時一定滿
         if (r.uses === 0) {
           const floor = Math.min(1, this.elapsed / (this.stage.time * C.guaranteeBy));
           if (r.meter < floor) { r.meter = floor; this.checkRageReady(); }
@@ -354,63 +354,41 @@
       if (!silent) { this.eventText('呼…冷靜下來了', '#9fe8ff', 1.1); this.sfx('rageEnd'); }
       this.hooks.rage && this.hooks.rage(false);
     }
-    // 死光路徑：兩道噴流從噴嘴匯聚到靶心，再合成一道粗光束穿出畫面
+    // 死光外觀：兩道噴流從噴嘴匯聚到靶心（不往外延伸）
     beamSegments() {
-      const L = this.L, a = this.aim, C = CFG.rage;
+      const L = this.L, a = this.aim, hw = CFG.rage.beamWidth * L.W / 2;
       const nl = this.nozzle('left'), nr = this.nozzle('right');
-      const ox = (nl.x + nr.x) / 2, oy = (nl.y + nr.y) / 2;
-      let dx = a.x - ox, dy = a.y - oy;
-      const m = Math.hypot(dx, dy) || 1; dx /= m; dy /= m;
-      const far = Math.hypot(L.W, L.H) * 1.2;
-      const hw = C.beamWidth * L.W / 2;
       return [
-        { x0: nl.x, y0: nl.y, x1: a.x, y1: a.y, hw: hw * 0.55 },
-        { x0: nr.x, y0: nr.y, x1: a.x, y1: a.y, hw: hw * 0.55 },
-        { x0: a.x, y0: a.y, x1: a.x + dx * far, y1: a.y + dy * far, hw },
+        { x0: nl.x, y0: nl.y, x1: a.x, y1: a.y, hw },
+        { x0: nr.x, y0: nr.y, x1: a.x, y1: a.y, hw },
       ];
     }
+    beamRadius() { return (this.L.aimDraw || this.L.W * 0.24) * CFG.rage.beamRadius; }
+    // 死光只打靶心範圍內，但範圍內「所有」鞋子和箱子一次打中（穿透）
     beamHit() {
-      const segs = this.beamSegments();
-      const near = (seg, x, y) => {
-        const vx = seg.x1 - seg.x0, vy = seg.y1 - seg.y0, l2 = vx * vx + vy * vy || 1;
-        const t = clamp(((x - seg.x0) * vx + (y - seg.y0) * vy) / l2, 0, 1);
-        return { x: seg.x0 + vx * t, y: seg.y0 + vy * t };
-      };
+      const a = this.aim, R = this.beamRadius();
       let hitAny = false;
       for (const s of this.shoes) {
-        if (s.state !== 'fly') continue;
-        for (const seg of segs) {
-          const p = near(seg, s.x, s.y);
-          if (!s.overlaps(p.x, p.y, seg.hw)) continue;
-          while (!s.cleaned) s.hit();
-          this.onClean(s, CFG.rage.scoreMul);
-          if (this.fx) this.hitEffect(s.x, s.y);
-          hitAny = true;
-          break;
-        }
+        if (s.state !== 'fly' || !s.overlaps(a.x, a.y, R)) continue;
+        while (!s.cleaned) s.hit();
+        this.onClean(s, CFG.rage.scoreMul);
+        if (this.fx) this.hitEffect(s.x, s.y);
+        hitAny = true;
       }
       for (const b of this.boxes) {
-        if (b.dead) continue;
-        for (const seg of segs) {
-          const p = near(seg, b.x, b.y);
-          if (!b.overlaps(p.x, p.y, seg.hw)) continue;
-          b.hit();
-          if (b.broken) this.explodeBox(b); else this.sfx('boxHit');
-          if (this.fx) this.hitEffect(b.x, b.y);
-          hitAny = true;
-          break;
-        }
+        if (b.dead || !b.overlaps(a.x, a.y, R)) continue;
+        b.hit();
+        if (b.broken) this.explodeBox(b); else this.sfx('boxHit');
+        if (this.fx) this.hitEffect(b.x, b.y);
+        hitAny = true;
       }
       this.sfx('beam');
       if (this.fx) {
-        const main = segs[2];
-        for (let i = 0; i < 5; i++) {
-          const t = Math.random() * 0.6;
-          const x = main.x0 + (main.x1 - main.x0) * t, y = main.y0 + (main.y1 - main.y0) * t;
-          const ang = rand(0, TAU), sp = rand(60, 200);
-          this.particles.spawn('spark', x, y, {
-            vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, life: rand(0.25, 0.4), drag: 3,
-            s0: main.hw * rand(0.15, 0.3), rot: rand(0, TAU), vr: rand(-8, 8),
+        for (let i = 0; i < 4; i++) {
+          const ang = rand(0, TAU), sp = rand(80, 220), r0 = R * rand(0.2, 0.9);
+          this.particles.spawn('spark', a.x + Math.cos(ang) * r0, a.y + Math.sin(ang) * r0, {
+            vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, life: rand(0.2, 0.32), drag: 4,
+            s0: R * rand(0.08, 0.14), rot: rand(0, TAU), vr: rand(-8, 8),
             color: i % 2 ? '#ffd6f6' : '#c9fbff', layer: 2,
           });
         }
@@ -645,14 +623,17 @@
           ctx.beginPath(); ctx.moveTo(seg.x0, seg.y0); ctx.lineTo(seg.x1, seg.y1); ctx.stroke();
         }
       }
-      // 靶心處的能量球
-      const a = this.aim, r = segs[2].hw * (1.3 + 0.2 * Math.sin(t * 30));
-      const g = ctx.createRadialGradient(a.x, a.y, 0, a.x, a.y, r * 1.6);
-      g.addColorStop(0, `rgba(255, 255, 255, ${fade})`);
-      g.addColorStop(0.4, `rgba(255, 140, 230, ${0.7 * fade})`);
+      // 靶心處的能量球＝實際攻擊範圍
+      const a = this.aim, R = this.beamRadius() * (1 + 0.05 * Math.sin(t * 30));
+      const g = ctx.createRadialGradient(a.x, a.y, 0, a.x, a.y, R);
+      g.addColorStop(0, `rgba(255, 255, 255, ${0.85 * fade})`);
+      g.addColorStop(0.35, `rgba(255, 150, 235, ${0.5 * fade})`);
+      g.addColorStop(0.85, `rgba(255, 60, 190, ${0.25 * fade})`);
       g.addColorStop(1, 'rgba(255, 60, 190, 0)');
       ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(a.x, a.y, r * 1.6, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(a.x, a.y, R, 0, TAU); ctx.fill();
+      ctx.lineWidth = Math.max(2, this.L.W * 0.008); ctx.strokeStyle = `rgba(255, 190, 245, ${0.8 * fade})`;
+      ctx.beginPath(); ctx.arc(a.x, a.y, R * 0.98, 0, TAU); ctx.stroke();
       ctx.restore();
     }
 

@@ -60,16 +60,17 @@
       shake: 0.2,            // 爆炸時畫面震動秒數
     },
 
-    // ---------- 集氣條與狂暴模式 ----------
+    // ---------- 怒氣條與狂暴模式（次數不限） ----------
     rage: {
-      gainFull: 0.08,        // 完全除臭一隻 +8%
-      gainHalf: 0.03,        // 半除臭 +3%
-      gainBoxHit: 0.02,      // 噴到臭臭箱一下
-      gainBox: 0.12,         // 打爆臭臭箱
-      guaranteeBy: 0.55,     // 第一次：關卡時間過 55% 時一定集滿（沒打到也會慢慢補）
+      gainFull: 0.045,       // 完全除臭一隻 +4.5%
+      gainHalf: 0.015,       // 半除臭 +1.5%
+      gainBoxHit: 0.01,      // 噴到臭臭箱一下
+      gainBox: 0.08,         // 打爆臭臭箱
+      guaranteeBy: 0.6,      // 第一次：關卡時間過 60% 時一定滿（沒打到也會慢慢漲）
       autoLeft: 1,           // 第一次一直沒按：剩 duration + 1 秒時自動開啟，確保每關至少一次
       duration: 4.5,         // 狂暴持續秒數
-      beamWidth: 0.2,        // 破壞死光寬度（×W）
+      beamRadius: 0.5,       // 死光攻擊範圍＝靶心圖示半徑 × 這個倍率（靶心圖示直徑 drawSize）
+      beamWidth: 0.1,        // 噴嘴到靶心的光束粗細（×W，只是外觀）
       tick: 0.08,            // 死光判定間隔（秒）
       scoreMul: 1.5,         // 死光清掉的鞋分數 ×1.5
       spawnMul: 0.6,         // 狂暴中生鞋間隔 ×0.6
@@ -82,18 +83,18 @@
     stages: [
       {
         id: 1, name: '1-1 晾衣頂樓', time: 30, interval: 1.2, maxOnField: 4, speedMul: 0.85,
-        shoeTypes: [1, 2, 7, 8, 9], doubleChance: 0, boxes: [1, 2], rageMax: 1,
+        shoeTypes: [1, 2, 7, 8, 9], doubleChance: 0, boxes: [1, 2],
         stars: [3000, 5000, 7000], theme: 'day',
       },
       {
         id: 2, name: '1-2 傍晚頂樓', time: 40, interval: 0.9, maxOnField: 6, speedMul: 1.0,
-        shoeTypes: [1, 2, 3, 4, 5, 6, 7, 8], doubleChance: 0, boxes: [1, 2], rageMax: 1,
-        stars: [4000, 9000, 12000], theme: 'dusk',
+        shoeTypes: [1, 2, 3, 4, 5, 6, 7, 8], doubleChance: 0, boxes: [1, 2],
+        stars: [4000, 9000, 11500], theme: 'dusk',
       },
       {
         id: 3, name: '1-3 夜晚決戰', time: 45, interval: 0.65, maxOnField: 8, speedMul: 1.2,
-        shoeTypes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], doubleChance: 0.25, boxes: [1, 3], rageMax: 2,
-        stars: [6000, 12000, 18000], theme: 'night',
+        shoeTypes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], doubleChance: 0.25, boxes: [1, 3],
+        stars: [5500, 10000, 14000], theme: 'night',
       },
     ],
     passStars: 2,            // 2 星過關

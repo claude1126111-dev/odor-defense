@@ -10,7 +10,7 @@
     { pose: 'pose_spray', text: '按<b>右邊的噴霧鍵</b>發射除臭噴霧！' },
     { pose: 'pose_thumbsup', text: '每隻鞋<b>噴 2 下</b>就除臭成功，拿全部分數！只噴到 1 下只拿一半喔～' },
     { pose: 'pose_finger', text: '鞋子會從<b>左右兩邊</b>拋上天，每種鞋飛的高度和速度都不一樣！' },
-    { pose: 'pose_spray', text: '除臭會累積中間的<b>集氣條</b>，集滿就按<b>狂暴鍵</b>！筱萱姐姐會發射<b>破壞死光</b>，一次穿透好幾隻鞋、分數加倍！' },
+    { pose: 'pose_spray', text: `一直聞臭鞋，中間的<b>怒氣條</b>會越來越滿，<b>${NAME}被臭瘋的時候就會開啟狂暴模式</b>！按<b>狂暴鍵</b>發射<b>破壞死光</b>，靶心裡的臭鞋一次全部清光，分數 ×1.5！` },
     { pose: 'pose_cheer', text: '看到<b>超級臭臭箱</b>就連噴 5 下，炸出一大堆鞋子賺爆分數！每關 30～45 秒，拿到 <b>2 顆星</b>才能過關，出擊吧！' },
   ];
   const RESULT_LINES = {
@@ -232,10 +232,10 @@
     if (hudShown.rageState !== state) {
       hudShown.rageState = state;
       btn.className = 'rage-btn ' + state;
-      $('rageLabel').textContent = { fill: '集氣', ready: '狂暴！', active: '死光', spent: '用完' }[state];
+      $('rageLabel').textContent = { fill: '怒氣', ready: '狂暴！', active: '死光', spent: '用完' }[state];
     }
-    const left = r.max - r.uses;
-    if (hudShown.rageLeft !== left) { hudShown.rageLeft = left; $('rageUses').textContent = r.max > 1 ? `剩 ${left} 次` : ''; }
+    // 次數不限：顯示這關已經狂暴幾次
+    if (hudShown.rageUses !== r.uses) { hudShown.rageUses = r.uses; $('rageUses').textContent = r.uses ? `×${r.uses}` : ''; }
   }
   function updateHud(g) {
     updateRageBtn(g);
