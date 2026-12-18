@@ -59,13 +59,15 @@
     dx.drawImage(img, 0, 0);
     dx.globalCompositeOperation = 'source-in';
     dx.fillStyle = '#0a2148'; dx.fillRect(0, 0, dark.width, dark.height);
-    const k = pad * 0.55;
+    // 描邊先畫在另一張畫布（重疊處不會越疊越深），再以半透明貼上
+    const ring = makeCanvas(c.width, c.height), rx = ring.getContext('2d');
+    const k = pad * 0.45;
     for (let i = 0; i < 16; i++) {
       const t = (i / 16) * Math.PI * 2;
-      x.drawImage(dark, pad + Math.cos(t) * k, pad + Math.sin(t) * k);
+      rx.drawImage(dark, pad + Math.cos(t) * k, pad + Math.sin(t) * k);
     }
+    x.globalAlpha = 0.45; x.drawImage(ring, 0, 0); x.globalAlpha = 1;
     x.drawImage(img, pad, pad);
-    x.drawImage(img, pad, pad);   // 疊兩次讓淡色線條更實
     return c;
   }
   OD.buildSprites = function () {

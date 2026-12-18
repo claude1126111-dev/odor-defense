@@ -509,7 +509,7 @@
       // 背景暗圈：讓靶心在白雲或亮天空上也有對比
       const g = ctx.createRadialGradient(0, 0, R * 0.2, 0, 0, s * 0.55);
       g.addColorStop(0, 'rgba(6, 22, 50, 0)');
-      g.addColorStop(0.55, 'rgba(6, 22, 50, 0.16)');
+      g.addColorStop(0.55, 'rgba(6, 22, 50, 0.07)');
       g.addColorStop(1, 'rgba(6, 22, 50, 0)');
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(0, 0, s * 0.55, 0, Math.PI * 2); ctx.fill();
@@ -519,12 +519,13 @@
       ctx.drawImage(img, -sz / 2, -sz / 2, sz, sz);
       ctx.globalAlpha = 1;
 
-      // 命中範圍圈：深色底線＋亮色線，鎖定時變橘紅並轉動
+      // 命中範圍圈：深色底線＋亮色線，鎖定時變橘紅並轉動（鎖定時稍微亮一點）
+      ctx.globalAlpha = (A.markAlpha || 0.6) * (1 + 0.3 * k);
       const col = k > 0.5 ? '#ff6a2a' : '#4ff0ff';
       const rr = R * (1 + 0.06 * Math.sin(t * 6) * (1 - k));
       ctx.lineCap = 'round';
       ctx.rotate(t * (0.6 + 2.4 * k));
-      for (const [w, c] of [[L.W * 0.016, 'rgba(6, 22, 50, 0.75)'], [L.W * 0.008, col]]) {
+      for (const [w, c] of [[L.W * 0.013, 'rgba(6, 22, 50, 0.5)'], [L.W * 0.0065, col]]) {
         ctx.lineWidth = w; ctx.strokeStyle = c;
         for (let i = 0; i < 4; i++) {
           const st = i * Math.PI / 2 + 0.22;
@@ -534,17 +535,17 @@
       ctx.rotate(-t * (0.6 + 2.4 * k));
       // 十字與中心點
       const cl = R * 0.32, gap = R * 0.12;
-      for (const [w, c] of [[L.W * 0.014, 'rgba(6, 22, 50, 0.8)'], [L.W * 0.0065, '#ffffff']]) {
+      for (const [w, c] of [[L.W * 0.011, 'rgba(6, 22, 50, 0.5)'], [L.W * 0.005, '#ffffff']]) {
         ctx.lineWidth = w; ctx.strokeStyle = c;
         ctx.beginPath();
         ctx.moveTo(-gap - cl, 0); ctx.lineTo(-gap, 0); ctx.moveTo(gap, 0); ctx.lineTo(gap + cl, 0);
         ctx.moveTo(0, -gap - cl); ctx.lineTo(0, -gap); ctx.moveTo(0, gap); ctx.lineTo(0, gap + cl);
         ctx.stroke();
       }
-      ctx.fillStyle = 'rgba(6, 22, 50, 0.8)';
-      ctx.beginPath(); ctx.arc(0, 0, L.W * 0.011, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(6, 22, 50, 0.5)';
+      ctx.beginPath(); ctx.arc(0, 0, L.W * 0.009, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = k > 0.5 ? '#ff6a2a' : '#ffffff';
-      ctx.beginPath(); ctx.arc(0, 0, L.W * 0.0065, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, L.W * 0.005, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
 
